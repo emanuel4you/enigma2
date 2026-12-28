@@ -1,3 +1,7 @@
+#include <fcntl.h>
+#include <linux/fb.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
 #include <lib/gdi/glcompositor.h>
 #include <lib/base/eerror.h>
 
@@ -111,7 +115,20 @@ bool gGLCompositor::init(int width, int height)
 	if (width <= 0 || height <= 0)
 		return false;
 
-	if (m_initialized && m_width == width && m_height == height)
+	int fbW = width, fbH = height;
+	int fbfd = open("/dev/fb0", O_RDONLY | O_CLOEXEC);
+	if (fbfd >= 0)
+	{
+		struct fb_var_screeninfo vinfo;
+		if (ioctl(fbfd, FBIOGET_VSCREENINFO, &vinfo) == 0 && vinfo.xres > 0 && vinfo.yres > 0)
+		{
+			fbW = static_cast<int>(vinfo.xres);
+			fbH = static_cast<int>(vinfo.yres);
+		}
+		close(fbfd);
+	}
+
+	if (m_initialized && m_width == width && m_height == height && m_fb_width == fbW && m_fb_height == fbH)
 		return true;
 
 	if (m_initialized)
@@ -148,8 +165,8 @@ bool gGLCompositor::init(int width, int height)
 		return false;
 	}
 
-	m_native_window.width = static_cast<unsigned short>(width);
-	m_native_window.height = static_cast<unsigned short>(height);
+	m_native_window.width = static_cast<unsigned short>(fbW);
+	m_native_window.height = static_cast<unsigned short>(fbH);
 
 	m_surface = eglCreateWindowSurface(m_display, config, reinterpret_cast<EGLNativeWindowType>(&m_native_window), nullptr);
 	if (m_surface == EGL_NO_SURFACE)
@@ -184,7 +201,7 @@ bool gGLCompositor::init(int width, int height)
 		return false;
 	}
 
-	glViewport(0, 0, width, height);
+	glViewport(0, 0, fbW, fbH);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
 	glEnable(GL_BLEND);
@@ -192,10 +209,12 @@ bool gGLCompositor::init(int width, int height)
 
 	m_width = width;
 	m_height = height;
+	m_fb_width = fbW;
+	m_fb_height = fbH;
 	m_initialized = true;
 
-	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (%dx%d, renderer=%s)",
-		major, minor, width, height, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
+	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (skin=%dx%d -> fb=%dx%d, renderer=%s)",
+		major, minor, width, height, fbW, fbH, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
 	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }
@@ -239,6 +258,8 @@ void gGLCompositor::shutdown()
 	m_initialized = false;
 	m_width = 0;
 	m_height = 0;
+	m_fb_width = 0;
+	m_fb_height = 0;
 }
 
 void gGLCompositor::removeLayer(uintptr_t key)
@@ -353,7 +374,7 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 		return;
 
 	eglMakeCurrent(m_display, m_surface, m_surface, m_context);
-	glViewport(0, 0, m_width, m_height);
+	glViewport(0, 0, m_fb_width, m_fb_height);
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 

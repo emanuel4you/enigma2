@@ -64,6 +64,8 @@ private:
 	bool m_initialized = false;
 	int m_width = 0;
 	int m_height = 0;
+	int m_fb_width = 0;
+	int m_fb_height = 0;
 
 	EGLDisplay m_display = EGL_NO_DISPLAY;
 	EGLSurface m_surface = EGL_NO_SURFACE;
