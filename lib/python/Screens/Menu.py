@@ -41,9 +41,9 @@ WIDGET_IMAGE = 1
 WIDGET_NUMBER = 2
 WIDGET_TEXT = 3
 WIDGET_DESCRIPTION = 4
-WIDGET_KEY = 5
 WIDGET_WEIGHT = 6
 WIDGET_MODULE = 7
+WIDGET_KEY = 8
 
 menuDomCache = {}
 menuDomModTime = {}
@@ -438,7 +438,21 @@ class Menu(Screen, ProtectedScreen):
 		for number, entry in enumerate(menuList):
 			number += 1
 			numberText = f"{number}  {entry[MENU_TEXT]}" if config.usage.menuEntryStyle.value in ("number", "both") else entry[MENU_TEXT]  # This is for compatibility with older skins.
-			menu.append((numberText, entry[MENU_IMAGE], str(number), entry[MENU_TEXT], entry[MENU_DESCRIPTION], entry[MENU_KEY], entry[MENU_WEIGHT], entry[MENU_MODULE]))
+			pix = None
+			mkey = entry[MENU_KEY] or ""
+			alias_map = {"setup": "setup_selection", "information": "info_screen", "timer": "timer_edit", "timermenu": "timer_edit", "standby": "standby_restart_list", "shutdown": "standby_restart_list", "mainmenu": "main", "plugins": "plugin_selection"}
+			for k in (mkey, alias_map.get(mkey, "")):
+				if not k:
+					continue
+				for cand in (resolveFilename(SCOPE_GUISKIN, f"menu/{k}.svg"), f"/usr/share/enigma2/DreamOS-HD/skin_default/menu/{k}.svg"):
+					if cand and isfile(cand):
+						pix = LoadPixmap(cand, width=60, height=60)
+						break
+				if pix is not None:
+					break
+			if pix is None:
+				pix = entry[MENU_IMAGE]
+			menu.append((numberText, pix, str(number), entry[MENU_TEXT], entry[MENU_DESCRIPTION], pix, entry[MENU_WEIGHT], entry[MENU_MODULE], entry[MENU_KEY]))
 		self["menu"].setList(menu)
 
 	def layoutFinished(self):
@@ -506,6 +520,13 @@ class Menu(Screen, ProtectedScreen):
 	def closeRecursive(self):
 		self.resetNumberKey()
 		self.close(True)
+
+	def setTitle(self, title):
+		Screen.setTitle(self, title)
+		if "title" in self:
+			self["title"].text = title
+		if "Title" in self:
+			self["Title"].text = title
 
 	def createSummary(self):
 		return MenuSummary

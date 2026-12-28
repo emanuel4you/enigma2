@@ -11,6 +11,7 @@ gdi_libenigma_gdi_a_SOURCES = \
 	gdi/erect.cpp \
 	gdi/dreamge2d.cpp \
 	gdi/fb.cpp \
+	gdi/glcompositor.cpp \
 	gdi/font.cpp \
 	gdi/font_arabic.cpp \
 	gdi/font_arabic.h \
@@ -36,6 +37,7 @@ gdiinclude_HEADERS = \
 	gdi/erect.h \
 	gdi/esize.h \
 	gdi/fb.h \
+	gdi/glcompositor.h \
 	gdi/font.h \
 	gdi/gfont.h \
 	gdi/glcddc.h \

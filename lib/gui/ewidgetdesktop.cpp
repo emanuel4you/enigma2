@@ -1,3 +1,5 @@
+#include <lib/gdi/glcompositor.h>
+#include <unistd.h>
 #include <lib/gui/ewidgetdesktop.h>
 #include <lib/gui/ewidget.h>
 #include <lib/base/ebase.h>
@@ -51,7 +53,7 @@ int eWidgetDesktop::movedWidget(eWidget *root)
 	{
 		if (root->m_comp_buffer[i])
 			root->m_comp_buffer[i]->m_position = root->position();
-//		redrawComposition(0);
+		redrawComposition(0);
 	}
 
 	return 0; /* native move ok */
@@ -444,6 +446,8 @@ void eWidgetDesktop::paint()
 void eWidgetDesktop::setDC(gDC *dc)
 {
 	m_screen.m_dc = dc;
+	if (m_style_id == 0 && gGLCompositor::getInstance()->isActive() && m_comp_mode != cmBuffered)
+		setCompositionMode(cmBuffered);
 	if (m_comp_mode == cmBuffered)
 		redrawComposition(1);
 }
@@ -559,13 +563,19 @@ void eWidgetDesktop::createBufferForWidget(eWidget *widget, int layer, const eRe
 
 	memcpy(static_cast<void*>(pm->surface->clut.data), pm_screen->surface->clut.data, 256 * sizeof(gRGB));
 
+	comp->m_background_color = gRGB(0, 0, 0, 0xFF);
 	comp->m_dc = new gDC(pm);
+	gPainter init_p(comp->m_dc);
+	init_p.resetClip(eRect(ePoint(0, 0), comp->m_screen_size));
+	init_p.setBackgroundColor(comp->m_background_color);
+	init_p.clear();
 }
 
 void eWidgetDesktop::removeBufferForWidget(eWidget *widget, int layer)
 {
 	if (widget->m_comp_buffer[layer])
 	{
+		gGLCompositor::getInstance()->removeLayer(reinterpret_cast<uintptr_t>(widget->m_comp_buffer[layer]));
 		delete widget->m_comp_buffer[layer];
 		widget->m_comp_buffer[layer] = 0;
 	}
@@ -577,6 +587,59 @@ void eWidgetDesktop::redrawComposition(int notified)
 		return;
 
 	ASSERT(m_screen.m_dc);
+
+	if (gGLCompositor::getInstance()->isActive())
+	{
+		std::vector<gGLLayer> layers;
+		ePtrList<eWidget>::iterator i(m_root.end());
+		for (;;)
+		{
+			if (i != m_root.end() && i->isVisible())
+			{
+				for (int layer = 0; layer < MAX_LAYER; ++layer)
+				{
+					eWidgetDesktopCompBuffer *cb = i->m_comp_buffer[layer];
+					if (!cb || !cb->m_dc)
+						continue;
+					ePtr<gPixmap> pm;
+					cb->m_dc->getPixmap(pm);
+					if (!pm || !pm->surface)
+						continue;
+					gGLLayer glLayer;
+					glLayer.key = reinterpret_cast<uintptr_t>(cb);
+					glLayer.surface = pm->surface;
+					glLayer.position = i->position();
+					glLayer.size = cb->m_screen_size;
+					glLayer.dirty = cb->m_dirty_region;
+					glLayer.alpha = 1.0f;
+					glLayer.zPosition = i->m_z_position;
+					layers.push_back(glLayer);
+					cb->m_dirty_region = gRegion();
+				}
+			}
+			if (i == m_root.begin())
+				break;
+			--i;
+		}
+		gGLCompositor::getInstance()->compositeLayers(layers, true);
+		if (access("/tmp/.gl_grab_req", F_OK) == 0)
+		{
+			ePtr<gPixmap> screen_pm;
+			m_screen.m_dc->getPixmap(screen_pm);
+			if (screen_pm && screen_pm->surface && screen_pm->surface->data)
+				gGLCompositor::getInstance()->readPixelsBGRA(screen_pm->surface->data, screen_pm->surface->x, screen_pm->surface->y, screen_pm->surface->stride);
+			unlink("/tmp/.gl_grab_req");
+		}
+		if (notified)
+		{
+			gPainter p(m_screen.m_dc);
+			p.notify();
+		}
+		for (ePtrList<eWidget>::iterator it(m_root.begin()); it != m_root.end(); ++it)
+			if (it->m_animation.m_active)
+				it->m_animation.tick(1);
+		return;
+	}
 
 	gPainter p(m_screen.m_dc);
 	p.resetClip(eRect(ePoint(0, 0), m_screen.m_screen_size));

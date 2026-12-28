@@ -136,6 +136,18 @@ class Screen(dict):
 		else:
 			self.session.close(self, *retVal)
 
+
+	def setShowHideAnimation(self, animation_key):
+		if self.instance and hasattr(self.instance, "setShowHideAnimation"):
+			return self.instance.setShowHideAnimation(animation_key)
+		return False
+
+	def neverAnimate(self):
+		if self.instance and hasattr(self.instance, "neverAnimate"):
+			self.instance.neverAnimate()
+			return True
+		return False
+
 	def show(self):
 		if not (self.shown and self.alreadyShown) and self.instance:
 			self.shown = True
@@ -328,7 +340,7 @@ class Screen(dict):
 				if attribute[0] == "title":
 					self.setTitle(_(attribute[1]))  # This translation harvest is handled by the XML scanner.
 		self.scale = ((bounds[0], resolution[0]), (bounds[1], resolution[1]))
-		self.skinAttributes.sort(key=lambda a: {"position": 1}.get(a[0], 0))  # We need to make sure that certain attributes come last.
+		self.skinAttributes.sort(key=lambda a: {"flags": -1, "position": 1}.get(a[0], 0))  # We need to make sure that certain attributes come last.
 		applyAllAttributes(self.instance, self.desktop, self.skinAttributes, self.scale)
 		self.createGUIScreen(self.instance, self.desktop)
 

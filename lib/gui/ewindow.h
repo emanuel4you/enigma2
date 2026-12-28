@@ -3,6 +3,8 @@
 
 #include <lib/gui/ewidget.h>
 #include <lib/gui/ewindowstyle.h>
+#include <lib/gui/ewindowanimation.h>
+#include <lib/base/ebase.h>
 
 class eWidgetDesktop;
 
@@ -32,6 +34,9 @@ public:
 	void setFlag(int flags);
 	void clearFlag(int flags);
 	void setAnimationMode(int mode);
+	PSignal0<void> hideAnimationFinished;
+	bool setShowHideAnimation(const std::string &animation_key);
+	void neverAnimate();
 protected:
 	enum eWindowEvents
 	{
@@ -47,6 +52,16 @@ private:
 	eWidgetDesktop *m_desktop;
 	int m_animation_mode;
 	static int m_has_animation_mode;
+	std::string m_animationKey;
+	bool m_neverAnimate = false;
+	bool m_animHiding = false;
+	bool m_animRunning = false;
+	int64_t m_animStartMs = 0;
+	int64_t m_animDurationMs = 0;
+	ePoint m_animBasePos;
+	eSize m_animBaseSize;
+	ePtr<eTimer> m_animTimer;
+	void animStep();
 };
 
 #endif

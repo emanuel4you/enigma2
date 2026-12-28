@@ -398,7 +398,7 @@ int eWidget::event(int event, void *data, void *data2)
 		gPainter &painter = *(gPainter *)data2;
 		// eDebug("[eWidget] evtPaint");
 		// dumpRegion(*(gRegion*)data);
-		if (!isTransparent())
+		if (!isTransparent() || m_gradient_set)
 		{
 			bool drawborder = (m_have_border_color && m_border_width);
 

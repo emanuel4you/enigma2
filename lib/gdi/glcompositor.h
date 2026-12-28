@@ -1,0 +1,84 @@
+#ifndef __lib_gdi_glcompositor_h
+#define __lib_gdi_glcompositor_h
+
+#include <lib/gdi/erect.h>
+#include <lib/gdi/gpixmap.h>
+#include <lib/gdi/region.h>
+
+#include <EGL/egl.h>
+#include <EGL/fbdev_window.h>
+#include <GLES2/gl2.h>
+
+#include <map>
+#include <mutex>
+#include <vector>
+
+struct gGLLayer
+{
+	uintptr_t key;
+	gUnmanagedSurface *surface;
+	ePoint position;
+	eSize size;
+	gRegion dirty;
+	float alpha;
+	int zPosition;
+};
+
+class gGLCompositor
+{
+public:
+	static gGLCompositor *getInstance();
+
+	bool init(int width, int height);
+	void shutdown();
+	bool isActive() const { return m_initialized; }
+
+	void removeLayer(uintptr_t key);
+	void compositeLayers(const std::vector<gGLLayer> &layers, bool swap = true);
+	void blitSurface(gUnmanagedSurface *surface, const gRegion &dirty, bool swap = true);
+	void swapBuffers();
+	bool readPixelsBGRA(void *dst, int width, int height, int stride);
+
+	int width() const { return m_width; }
+	int height() const { return m_height; }
+
+private:
+	gGLCompositor();
+	~gGLCompositor();
+
+	struct TextureEntry
+	{
+		GLuint tex = 0;
+		int width = 0;
+		int height = 0;
+	};
+
+	bool compileShaders();
+	GLuint compileShader(GLenum type, const char *src);
+	void uploadSurface(TextureEntry &entry, gUnmanagedSurface *surface, const gRegion &dirty);
+	void drawQuad(GLuint tex, int x, int y, int w, int h, float alpha);
+
+	static gGLCompositor *m_instance;
+	mutable std::recursive_mutex m_mutex;
+
+	bool m_initialized = false;
+	int m_width = 0;
+	int m_height = 0;
+
+	EGLDisplay m_display = EGL_NO_DISPLAY;
+	EGLSurface m_surface = EGL_NO_SURFACE;
+	EGLContext m_context = EGL_NO_CONTEXT;
+	fbdev_window m_native_window = { 0, 0 };
+
+	GLuint m_program = 0;
+	GLint m_attr_pos = -1;
+	GLint m_attr_uv = -1;
+	GLint m_uni_rect = -1;
+	GLint m_uni_screen = -1;
+	GLint m_uni_alpha = -1;
+	GLint m_uni_tex = -1;
+
+	std::map<uintptr_t, TextureEntry> m_textures;
+};
+
+#endif

@@ -76,7 +76,12 @@ void ePixmap::setPixmapFromFile(const char *filename, bool autoDetect)
 {
 	//SWIG_VOID(int) loadImage(ePtr<gPixmap> &SWIG_OUTPUT, const char *filename, int accel = 0, int width = 0, int height = 0, int cached = -1, float scale = 0, int keepAspect = 0, int align = 0, bool autoDetect = false);
 
-	loadImage(m_pixmap, filename, m_scale, m_scale ? size().width() : 0, m_scale ? size().height() : 0, -1, 0, 0, 0, autoDetect);
+	bool isSvg = filename && strlen(filename) > 4 && strcasecmp(filename + strlen(filename) - 4, ".svg") == 0;
+	bool isDreamSkin = filename && (strstr(filename, "DreamOS") != nullptr || strstr(filename, "Shadow-") != nullptr);
+	bool doScale = m_scale || isSvg || (isDreamSkin && size().width() > 0 && size().height() > 0);
+	int reqW = doScale ? size().width() : 0;
+	int reqH = doScale ? size().height() : 0;
+	loadImage(m_pixmap, filename, doScale ? 1 : 0, reqW, reqH, -1, 0, isSvg ? 1 : 0, 0, autoDetect);
 
 	if (!m_pixmap)
 	{
@@ -93,7 +98,7 @@ void ePixmap::checkSize()
 {
 	/* when we have no pixmap, or a pixmap of different size, we need
 	   to enable transparency in any case. */
-	if (m_pixmap && m_pixmap->size() == size() && !m_alphatest)
+	if ((m_pixmap && m_pixmap->size() == size() && !m_alphatest) || (!m_pixmap && !isTransparent()))
 		setTransparent(0);
 	else
 		setTransparent(1);
@@ -115,6 +120,9 @@ int ePixmap::event(int event, void *data, void *data2)
 		//	when the pixmap is too small to fit the whole widget area, the widget is
 		//	transparent anyway, so the background is already painted.
 		//		eWidget::event(event, data, data2);
+
+		if (!m_pixmap)
+			eWidget::event(event, data, data2);
 
 		gPainter &painter = *(gPainter *)data2;
 		int cornerRadius = getCornerRadius();

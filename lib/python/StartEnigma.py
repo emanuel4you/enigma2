@@ -140,7 +140,11 @@ class Session:
 			self.popSummary()
 
 	def instantiateDialog(self, screen, *arguments, **kwargs):
-		return self.doInstantiateDialog(screen, arguments, kwargs, self.desktop)
+		custom_animation = kwargs.pop("custom_animation", None)
+		dialog = self.doInstantiateDialog(screen, arguments, kwargs, self.desktop)
+		if custom_animation and hasattr(dialog, "setShowHideAnimation"):
+			dialog.setShowHideAnimation(custom_animation)
+		return dialog
 
 	def deleteDialog(self, screen):
 		screen.hide()

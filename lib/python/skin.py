@@ -183,6 +183,103 @@ def InitSkins():
 
 # Method to load a skin XML file into the skin data structures.
 #
+def applySingleAttribute(guiObject, desktop, attrib, value, scale=((1, 1), (1, 1))):
+	applyAllAttributes(guiObject, desktop, [(attrib, value)], scale)
+
+class ComponentSizes:
+	CONFIG_LIST = "ConfigList"
+	CHOICELIST = "ChoiceList"
+	FILE_LIST = "FileList"
+	MULTI_FILE_SELECT_LIST = "MultiFileSelectList"
+	HELP_MENU_LIST = "HelpMenuList"
+	PARENTAL_CONTROL_LIST = "ParentalControlList"
+	SELECTION_LIST = "SelectionList"
+	SERVICE_LIST = "ServiceList"
+	SERVICE_INFO_LIST = "ServiceInfoList"
+	TIMER_LIST = "TimerList"
+	MOVIE_LIST = "MovieList"
+	NIM_SETUP = "NimSetup"
+	TIMELINE_TEXT = "TimelineText"
+	MENU_PIXMAP = "MenuPixmap"
+	ITEM_HEIGHT = "itemHeight"
+	ITEM_WIDTH = "itemWidth"
+	TEMPLATE = "template"
+	TEXT_X = "textX"
+	TEXT_Y = "textY"
+	TEXT_WIDTH = "textWidth"
+	TEXT_HEIGHT = "textHeight"
+	PIXMAP_X = "pixmapX"
+	PIXMAP_Y = "pixmapY"
+	PIXMAP_WIDTH = "pixmapWidth"
+	PIXMAP_HEIGHT = "pixmapHeight"
+	def __init__(self, style_id=0):
+		self.components = {}
+	def __getitem__(self, component_id):
+		return self.components.get(component_id, {})
+	def itemHeight(self, component_id, default=30):
+		return self.components.get(component_id, {}).get(self.ITEM_HEIGHT, default) or 30
+	def itemWidth(self, component_id, default=30):
+		return self.components.get(component_id, {}).get(self.ITEM_WIDTH, default) or 30
+	def template(self, component_id):
+		return self.components.get(component_id, {}).get(self.TEMPLATE, None)
+
+componentSizes = ComponentSizes()
+
+class TemplatedColors:
+	def __init__(self, style_id=0):
+		self.colors = {}
+		try:
+			x = eWindowStyleManager.getInstance()
+			style = x.getStyle(style_id)
+			for color_name in ("Background", "LabelForeground", "ListboxForeground", "ListboxSelectedForeground", "ListboxBackground", "ListboxSelectedBackground", "ListboxMarkedForeground", "ListboxMarkedAndSelectedForeground", "ListboxMarkedBackground", "ListboxMarkedAndSelectedBackground", "WindowTitleForeground", "WindowTitleBackground"):
+				color = gRGB(0)
+				style.getColor(eWindowStyleSkinned.__dict__["col" + color_name], color)
+				self.colors[color_name] = color
+		except Exception:
+			pass
+	def __getitem__(self, color_name):
+		return self.colors.get(color_name, gRGB(0))
+
+class TemplatedListFonts:
+	KEYBOARD = "Keyboard"
+	BIGGER = "Bigger"
+	BIG = "Big"
+	MEDIUM = "Medium"
+	SMALL = "Small"
+	SMALLER = "Smaller"
+	def __init__(self, style_id=0):
+		self.sizes = {"Keyboard": 36, "Bigger": 34, "Big": 30, "Medium": 28, "Small": 24, "Smaller": 20}
+		self.faces = {k: "Regular" for k in self.sizes}
+		try:
+			x = eWindowStyleManager.getInstance()
+			style = x.getStyle(style_id)
+			for font_id in (self.KEYBOARD, self.BIGGER, self.BIG, self.MEDIUM, self.SMALL, self.SMALLER):
+				self.sizes[font_id] = int(style.getListFontSize(eWindowStyleSkinned.__dict__["listFont" + font_id]))
+				self.faces[font_id] = style.getListFontFace(eWindowStyleSkinned.__dict__["listFont" + font_id])
+		except Exception:
+			pass
+
+def loadDreamOSStylesXML(desktop, screenID, stylesFilename, skinFilename, scope=SCOPE_SKINS):
+	domStyles = fileReadXML(stylesFilename, source=MODULE_NAME)
+	if domStyles is None:
+		return
+	defaults = {}
+	presets = domStyles.find("presets")
+	if presets is not None:
+		defaultNode = presets.find("default")
+		if defaultNode is not None:
+			for st in defaultNode.findall("style"):
+				sname = st.attrib.get("name")
+				sval = st.attrib.get("value")
+				if sname and sval:
+					defaults[sname] = sval
+	for style in domStyles.iter("style"):
+		sname = style.attrib.get("name")
+		sval = style.attrib.get("value")
+		if sname and sval and defaults.get(sname) == sval and list(style):
+			loadSingleSkinData(desktop, screenID, style, skinFilename, scope=scope)
+	print(f"[Skin] Loaded DreamOS styles presets from '{stylesFilename}' ({len(defaults)} presets).")
+
 def loadSkin(filename, scope=SCOPE_SKINS, desktop=getDesktop(GUI_SKIN_ID), screenID=GUI_SKIN_ID):
 	global windowStyles, resolutions
 	filename = resolveFilename(scope, filename)
@@ -192,6 +289,8 @@ def loadSkin(filename, scope=SCOPE_SKINS, desktop=getDesktop(GUI_SKIN_ID), scree
 		# For loadSingleSkinData colors, bordersets etc. are applied one after
 		# the other in order of ascending priority.
 		loadSingleSkinData(desktop, screenID, domSkin, filename, scope=scope)
+		if isfile(join(dirname(filename), "styles.xml")):
+			loadDreamOSStylesXML(desktop, screenID, join(dirname(filename), "styles.xml"), filename, scope=scope)
 		resolution = resolutions.get(screenID, (0, 0, 0))
 		print(f"[Skin] Skin resolution is {resolution[0]}x{resolution[1]} and color depth is {resolution[2]} bits.")
 		for element in domSkin:
@@ -1026,6 +1125,20 @@ def collectAttributes(skinAttributes, node, context, skinPath=None, ignore=(), f
 					selectionZoom = newValue
 				case "selectionZoomSize":
 					selectionZoomSize = newValue
+				case "cornerDia":
+					parts = [x.strip() for x in newValue.split(",")]
+					if parts and parts[0].isdigit():
+						skinAttributes.append(("cornerRadius", str(max(1, int(parts[0]) // 2))))
+					if len(parts) > 1 and parts[1] in ("top", "bottom", "left", "right"):
+						skinAttributes.append(("cornerEdges", parts[1]))
+				case "selectionDia":
+					if newValue.strip().isdigit():
+						skinAttributes.append(("selectionRadius", str(max(1, int(newValue.strip()) // 2))))
+				case "backgroundColor":
+					if newValue == "gradient":
+						skinAttributes.append(("backgroundColor", "listbg"))
+					else:
+						skinAttributes.append((attrib, newValue))
 				case _:
 					skinAttributes.append((attrib, newValue))
 	if selectionZoom is not None:  # The "selectionZoom" attribute must be after the item size attributes.
@@ -1046,7 +1159,7 @@ class AttributeParser:
 		self.scaleTuple = scale
 
 	def applyAll(self, attributes):
-		# attributes.sort(key=lambda x: {"pixmap": 1}.get(x[0], 0))  # For SVG pixmap scale required the size, so sort pixmap last.
+		attributes.sort(key=lambda x: {"pixmap": 1}.get(x[0], 0))  # For SVG pixmap scale required the size, so sort pixmap last.
 		for attribute, value in attributes:
 			self.applyOne(attribute, value)
 
@@ -1079,6 +1192,19 @@ class AttributeParser:
 		self.guiObject.setAnimationMode(parseAnimationMode(value))
 
 	def animationPaused(self, value):
+		pass
+
+	def animation(self, value):
+		if hasattr(self.guiObject, "setShowHideAnimation"):
+			self.guiObject.setShowHideAnimation(value)
+
+	def gradient(self, value):
+		self.guiObject.setTransparent(1)
+		_gargs = list(parseGradient(value))
+		if len(_gargs) >= 5:
+			_gargs[4] = 1
+		self.guiObject.setBackgroundGradient(*_gargs)
+	def shadowBlur(self, value):
 		pass
 
 	def backgroundColor(self, value):
@@ -1283,7 +1409,24 @@ class AttributeParser:
 		self.guiObject.setPadding(eRect(self.applyHorizontalScale(leftPadding), self.applyVerticalScale(topPadding), self.applyHorizontalScale(rightPadding), self.applyVerticalScale(bottomPadding)))
 
 	def pixmap(self, value):
+		option = value.find("#")
+		path = value[:option] if option != -1 else value
+		if path.lower().endswith(".svg"):
+			path = path.replace("/usr/share/enigma2/Default-WQHD/Default-WQHD/", "/usr/share/enigma2/Default-WQHD/")
+			if not isfile(path):
+				path = resolveFilename(SCOPE_SKINS, path)
+		if (path.lower().endswith(".svg") or "DreamOS" in path) and isfile(path):
+			sz = self.guiObject.size()
+			w, h = sz.width(), sz.height()
+			if w > 0 and h > 0:
+				if hasattr(self.guiObject, "setScale"):
+					if hasattr(self.guiObject, "setScale"): self.guiObject.setScale(1)
+				return
+		if hasattr(self.guiObject, "setAlphatest"):
+			self.guiObject.setAlphatest(2)
 		self.guiObject.setPixmap(parsePixmap(value, self.desktop))
+		if value.endswith("menu.png"):
+			self.guiObject.setZPosition(-1)
 
 	def pointer(self, value):
 		(name, pos) = (x.strip() for x in value.split(":", 1))
@@ -1437,6 +1580,23 @@ class AttributeParser:
 	def shadowOffset(self, value):
 		self.guiObject.setShadowOffset(parsePosition(value, self.scaleTuple))
 
+	def selectionRadius(self, value):
+		rad = int(value.split(",")[0])
+		if hasattr(self.guiObject, "setItemCornerRadiusSelected"):
+			self.guiObject.setItemCornerRadiusSelected(rad, 15)
+			if hasattr(self.guiObject, "setItemCornerRadiusMarkedandSelected"):
+				self.guiObject.setItemCornerRadiusMarkedandSelected(rad, 15)
+		elif hasattr(self.guiObject, "setCornerRadius"):
+			self.guiObject.setCornerRadius(rad, 15)
+
+	def cornerEdges(self, value):
+		if hasattr(self.guiObject, "setCornerRadius"):
+			edge_map = {"all": 15, "top": 3, "bottom": 12, "left": 5, "right": 10, "topleft": 1, "topright": 2, "bottomleft": 4, "bottomright": 8}
+			mask = 0
+			for part in value.replace(";", ",").split(","):
+				mask |= edge_map.get(part.strip().lower(), 0)
+			self.guiObject.setCornerRadius(getattr(self, "_corner_radius", 0), mask or 15)
+
 	def size(self, value):
 		self.guiObject.resize(eSize(*value) if isinstance(value, tuple) else parseSize(value, self.scaleTuple, self.guiObject, self.desktop))
 
@@ -1575,7 +1735,7 @@ def loadSingleSkinData(desktop, screenID, domSkin, pathSkin, scope=SCOPE_GUISKIN
 			isReplacement = parseBoolean("replacement", font.attrib.get("replacement", "false"))
 			render = font.attrib.get("render")
 			render = int(render) if render and render.isdigit() else 0
-			resolved = resolveFilename(SCOPE_FONTS, filename, path_prefix=pathSkin)
+			resolved = filename if (filename.startswith("/") and isfile(filename)) else resolveFilename(SCOPE_FONTS, filename, path_prefix=pathSkin)
 			if isfile(resolved) and name:
 				addFont(resolved, name, scale, isReplacement, render)
 				# Log provided by C++ addFont code.
@@ -1650,6 +1810,10 @@ def loadSingleSkinData(desktop, screenID, domSkin, pathSkin, scope=SCOPE_GUISKIN
 			name = layout.attrib.get("name")
 			if name:
 				layouts[name] = layout
+	for layout in domSkin.findall("layout"):
+		name = layout.attrib.get("name")
+		if name:
+			layouts[name] = layout
 	for tag in domSkin.findall("variables"):
 		for parameter in tag.findall("variable"):
 			name = parameter.attrib.get("name")
@@ -2408,7 +2572,9 @@ def readSkin(screen, skin, names, desktop):
 				raise SkinError(f"Given constant-widget '{widgetName}' not found in skin")
 		if constantWidgetValues:
 			for value in constantWidgetValues:
-				myScreen.append((value))
+				widgets.append(value)
+				if widgets is not myScreen:
+					myScreen.append(value)
 		try:
 			myScreen.remove(constant_widget)
 		except ValueError:
@@ -2475,6 +2641,12 @@ def readSkin(screen, skin, names, desktop):
 			# print(f"[Skin] DEBUG: Widget name='{widgetName}'.")
 			usedComponents.add(widgetName)
 			try:  # Get corresponding "gui" object.
+				_obj = screen[widgetName]
+				if hasattr(_obj, "connect") and not hasattr(_obj, "GUI_WIDGET"):
+					from Components.Label import Label
+					_lbl = Label(str(_obj.getText() or ""))
+					_obj.connect(_lbl)
+					screen[widgetName] = _lbl
 				attributes = screen[widgetName].skinAttributes = []
 			except Exception:
 				raise SkinError(f"Component with name '{widgetName}' was not found in skin of screen '{myName}'")
@@ -2494,7 +2666,9 @@ def readSkin(screen, skin, names, desktop):
 					if scr is None:
 						raise SkinError(f"Specified related screen '{widgetSource}' was not found in screen '{myName}'")
 					path = path[1:]
-				source = scr.get(path[0])  # Resolve the source.
+				source = scr.get(path[0]) if hasattr(scr, "get") else getattr(scr, path[0], None)
+				if source is None:
+					return
 				if isinstance(source, ObsoleteSource):
 					# If we found an "obsolete source", issue warning, and resolve the real source.
 					print(f"[Skin] WARNING: SKIN '{myName}' USES OBSOLETE SOURCE '{widgetSource}', USE '{source.newSource}' INSTEAD!")
@@ -2505,7 +2679,7 @@ def readSkin(screen, skin, names, desktop):
 				else:
 					break  # Otherwise, use the source.
 			if source is None:
-				raise SkinError(f"The source '{widgetSource}' was not found in screen '{myName}'")
+				print(f"[Skin] Warning: Skipping missing DreamOS source '{widgetSource}' in '{myName}'"); return
 			widgetRenderer = widget.attrib.get("render")
 			if not widgetRenderer:
 				if widgetSource:
@@ -2543,7 +2717,10 @@ def readSkin(screen, skin, names, desktop):
 						"itemWidth": itemWidth
 					}
 					connection = converterClass(args)
-					connection.connect(source)
+					try:
+						connection.connect(source)
+					except Exception as err:
+						print(f"[Skin] Warning: Ignoring source in {myName}: {err}")
 				source = connection
 			for converter in widget.findall("convert"):
 				converterType = converter.get("type")
@@ -2885,3 +3062,44 @@ def applySkinFactor(*d):
 	if len(d) == 1:
 		return int(d[0] * getSkinFactor())
 	return tuple(int(value * getSkinFactor()) if isinstance(value, (int, float)) else value for value in d)
+
+
+def applySingleAttribute(guiObject, desktop, attrib, value, scale=((1, 1), (1, 1))):
+	applyAllAttributes(guiObject, desktop, [(attrib, value)], scale)
+
+class ComponentSizes:
+	def __init__(self):
+		self._sizes = {}
+	def __getitem__(self, key):
+		return self._sizes.get(key, {})
+	def __setitem__(self, key, val):
+		self._sizes[key] = val
+	def get(self, key, default=None):
+		return self._sizes.get(key, default if default is not None else {})
+	def reload(self):
+		pass
+
+class TemplatedColors:
+	def __init__(self):
+		self.colors = {}
+	def __getitem__(self, key):
+		return colors.get(key, gRGB(0xFFFFFF))
+	def get(self, key, default=None):
+		return colors.get(key, default)
+	def reload(self):
+		pass
+
+class TemplatedListFonts:
+	FACE = 0
+	SIZE = 1
+	def __init__(self):
+		self.fonts = {"Biggest": ("Regular", 42), "Bigger": ("Regular", 38), "Big": ("Regular", 34), "Medium": ("Regular", 30), "Small": ("Regular", 26), "Smaller": ("Regular", 22), "Smallest": ("Regular", 18)}
+	def __getitem__(self, key):
+		return self.fonts.get(key, ("Regular", 28))
+	def get(self, key, default=None):
+		return self.fonts.get(key, default or ("Regular", 28))
+	def reload(self):
+		pass
+
+componentSizes = ComponentSizes()
+colors["listbg"] = gRGB(0x00000000)

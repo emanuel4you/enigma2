@@ -1530,3 +1530,22 @@ class ServiceList(ServiceListBase, ServiceListTemplateParser):
 			traceback.print_exc()
 
 		return res
+
+class PiconLoader:
+	def __init__(self):
+		self.nameCache = {}
+
+	def getPicon(self, sRef):
+		from Components.Renderer.Picon import getPiconName
+		from Tools.LoadPixmap import LoadPixmap
+		from Tools.Directories import fileExists
+		pngname = getPiconName(sRef)
+		if pngname and fileExists(pngname):
+			return LoadPixmap(cached=True, path=pngname)
+		return None
+
+	def piconPathChanged(self, configElement=None):
+		self.nameCache.clear()
+
+	def finish(self):
+		self.nameCache.clear()

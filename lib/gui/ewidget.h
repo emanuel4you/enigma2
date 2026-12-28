@@ -188,6 +188,7 @@ public:
 	void notifyShowHide();
 
 	void setBackgroundGradient(const gRGB& startcolor, const gRGB& midcolor, const gRGB& endcolor, uint8_t direction, bool alphablend);
+	void setGradient(const gRGB& startcolor, const gRGB& endcolor, uint8_t direction) { setBackgroundGradient(startcolor, startcolor, endcolor, direction, true); }
 
 	void setCornerRadius(int radius, uint8_t edges);
 	uint8_t getCornerRadiusEdges() { return m_cornerRadiusEdges; }

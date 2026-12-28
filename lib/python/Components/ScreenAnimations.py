@@ -1,0 +1,144 @@
+from enigma import getDesktop, eSize, ePoint, eMatrix4x4, eFloatAnimation, ePointAnimation, eSizeAnimation, eMatrixAnimation, eLinearInterpolator, eAcclerateInterpolator, eDecelerateInterpolator, eOvershootInterpolator, eBounceInterpolator, eWindowAnimationManager, eWindowAnimationSet
+from Tools.Directories import resolveFilename, fileExists, SCOPE_SKIN
+import xml.etree.ElementTree as ET
+
+
+class ScreenAnimations(object):
+	def __init__(self):
+		self._desktopSize = getDesktop(0).size()
+
+	def loadDefault(self):
+		animset = eWindowAnimationSet.create()
+		animset.setKey(eWindowAnimationManager.KEY_DISABLED)
+		animset.setName(_("Disable Animations"))
+		eWindowAnimationManager.setAnimationSet(animset)
+		for f in (resolveFilename(SCOPE_SKIN, "animations.xml"), "/usr/share/enigma2/animations.xml"):
+			if f and fileExists(f):
+				self.fromXML(filesource=f)
+
+	def fromXML(self, filesource=None, xml=None):
+		if filesource:
+			root = ET.parse(filesource).getroot()
+		else:
+			root = ET.fromstring(xml)
+		for animation in root:
+			try:
+				attrib = animation.attrib
+				key = attrib["key"]
+				name = _(attrib.get("title", key))
+				internal = "internal" in attrib
+				duration = int(attrib.get("duration", 0))
+				alpha = pos = size = matrix = 0
+				alpha_hide = pos_hide = size_hide = rotate_hide = 0
+				for item in animation:
+					if item.tag == "alpha":
+						alpha = self._buildFloatAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "position":
+						pos = self._buildPointAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "size":
+						size = self._buildSizeAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "rotate":
+						matrix = self._buildMatrixAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "alpha_hide":
+						alpha_hide = self._buildFloatAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "position_hide":
+						pos_hide = self._buildPointAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "size_hide":
+						size_hide = self._buildSizeAnimation(item, duration, self._buildInterpolator(attrib))
+					elif item.tag == "rotate_hide":
+						rotate_hide = self._buildMatrixAnimation(item, duration, self._buildInterpolator(attrib))
+
+				if alpha or pos or size or matrix or alpha_hide or pos_hide or size_hide or rotate_hide:
+					animset = eWindowAnimationSet.create()
+					animset.setKey(key)
+					animset.setName(name)
+					animset.setInternal(internal)
+					if alpha:
+						animset.setAlpha(alpha)
+					if pos:
+						animset.setPos(pos)
+					if size:
+						animset.setSize(size)
+					if matrix:
+						animset.setMatrix(matrix)
+					if alpha_hide:
+						animset.setAlphaReverse(alpha_hide)
+					if pos_hide:
+						animset.setPosReverse(pos_hide)
+					if size_hide:
+						animset.setSizeReverse(size_hide)
+					if rotate_hide:
+						animset.setMatrixReverse(rotate_hide)
+					eWindowAnimationManager.setAnimationSet(animset)
+			except Exception as ex:
+				print(f"[ScreenAnimations] FAILED to parse xml animation {animation.tag} {animation.attrib}: {ex}")
+
+	def _buildInterpolator(self, attrib):
+		interpolator = eLinearInterpolator.create()
+		key = attrib.get("interpolate", "linear")
+		if key == "accelerate":
+			interpolator = eAcclerateInterpolator.create(float(attrib["factor"])) if "factor" in attrib else eAcclerateInterpolator.create()
+		elif key == "decelerate":
+			interpolator = eDecelerateInterpolator.create(float(attrib["factor"])) if "factor" in attrib else eDecelerateInterpolator.create()
+		elif key == "overshoot":
+			interpolator = eOvershootInterpolator.create(float(attrib["tension"])) if "tension" in attrib else eOvershootInterpolator.create()
+		elif key == "bounce":
+			interpolator = eBounceInterpolator.create()
+		return interpolator
+
+	def _buildFloatAnimation(self, item, duration, interpolator=0):
+		attrs = item.attrib
+		if "interpolate" in attrs:
+			interpolator = self._buildInterpolator(attrs)
+		isReverse = item.tag == "alpha_hide"
+		fromValue = float(attrs["val"])
+		toValue = 1.0
+		if isReverse:
+			return eFloatAnimation.create(duration, toValue, fromValue, False, interpolator)
+		return eFloatAnimation.create(duration, fromValue, toValue, False, interpolator)
+
+	def _buildPointAnimation(self, item, duration, interpolator=0):
+		attrs = item.attrib
+		if "interpolate" in attrs:
+			interpolator = self._buildInterpolator(attrs)
+		isReverse = item.tag == "position_hide"
+		animateX = "animateX" in attrs
+		animateY = "animateY" in attrs
+		if not animateX and not animateY:
+			animateX = animateY = True
+
+		factor = float(attrs["val"])
+		x = int(self._desktopSize.width() * factor)
+		y = int(self._desktopSize.height() * factor)
+
+		if isReverse:
+			fromPos = ePoint()
+			toPos = ePoint(x, y)
+		else:
+			fromPos = ePoint(x, y)
+			toPos = ePoint()
+		return ePointAnimation.create(duration, fromPos, toPos, factor, False, interpolator, isReverse, animateX, animateY)
+
+	def _buildSizeAnimation(self, item, duration, interpolator=0):
+		attrs = item.attrib
+		if "interpolate" in attrs:
+			interpolator = self._buildInterpolator(attrs)
+		isReverse = item.tag == "size_hide"
+		animateW = "animateW" in attrs
+		animateH = "animateH" in attrs
+		centered = "centered" in attrs
+		if not animateW and not animateH:
+			animateW = animateH = True
+		w, h = attrs["val"].split(",")
+		fromSize = eSize(int(w), int(h))
+		toSize = eSize()
+		return eSizeAnimation.create(duration, fromSize, toSize, False, interpolator, isReverse, animateW, animateH, centered)
+
+	def _buildMatrixAnimation(self, item, duration, interpolator=0):
+		attrs = item.attrib
+		if "interpolate" in attrs:
+			interpolator = self._buildInterpolator(attrs)
+		x, y = float(attrs.get("x", "0")), float(attrs.get("y", "0"))
+		fromMatrix = eMatrix4x4.rotateX(x) * eMatrix4x4.rotateY(y)
+		toMatrix = eMatrix4x4.identity()
+		return eMatrixAnimation.create(duration, fromMatrix, toMatrix, False, interpolator)

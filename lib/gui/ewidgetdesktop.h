@@ -79,6 +79,8 @@ public:
 	eRect bounds() const; // returns area inside margins
 	eRect margins() const { return m_margins; }
 	void setMargins(const eRect& value) { m_margins = value; }
+	bool isAnimationsEnabled() const { return m_widget_animations; }
+	void setWidgetAnimationsEnabled(bool enabled) { m_widget_animations = enabled; }
 private:
 	ePtrList<eWidget> m_root;
 	void calcWidgetClipRegion(eWidget *widget, gRegion &parent_visible, bool parent = true);
@@ -102,6 +104,7 @@ private:
 
 	int m_style_id;
 	eRect m_margins;
+	bool m_widget_animations = false;
 };
 
 #endif

@@ -1,0 +1,38 @@
+<animations>
+	<animation key="simple_fade" title="Simple Fade" duration="250">
+		<alpha val="0.0" interpolate="decelerate" factor="0.5"/>
+		<alpha_hide val="0.0" interpolate="accelerate" factor="0.5"/>
+	</animation>
+	<animation key="slide_left_left" title="Slide in left + Slide out left" duration="400">
+		<position val="-1.0" animateX="" interpolate="decelerate"/>
+		<position_hide val="-1.0" animateX="" interpolate="accelerate"/>
+	</animation>
+	<animation key="slide_right_right" title="Slide in right + Slide out right" duration="400">
+		<position val="1.0" animateX="" interpolate="decelerate"/>
+		<position_hide val="1.0" animateX="" interpolate="accelerate"/>
+	</animation>
+	<animation key="simple_fade_slide_top" title="Fade + Slide out top" duration="300">
+		<alpha val="0.0" animateX=""/>
+		<position_hide val="-1.0" animateY=""/>
+	</animation>
+	<animation key="slide_right_left" title="Slide in left + Slide out right" duration="600">
+		<position val="-1.0" animateX="" interpolate="decelerate"/>
+		<position_hide val="2.0" animateX="" interpolate="accelerate"/>
+	</animation>
+	<animation key="slide_left_right" title="Slide in right + Slide out left" duration="600">
+		<position val="2.0" animateX="" interpolate="decelerate"/>
+		<position_hide val="-1.0" animateX="" interpolate="accelerate"/>
+	</animation>
+	<animation key="zoom_center" title="Zoom Center" duration="300">
+		<size val="400,250" centered="" interpolate="overshoot"/>
+		<size_hide val="400,250" centered="" interpolate="accelerate"/>
+	</animation>
+	<animation key="rotate_3d_y" title="3D Flip Horizontal" duration="400">
+		<rotate y="80" interpolate="decelerate"/>
+		<rotate_hide y="80" interpolate="accelerate"/>
+	</animation>
+	<animation key="simple_fade_long" title="Fade Long" duration="1400">
+		<alpha val="0.0" interpolate="decelerate" factor="0.5"/>
+		<alpha_hide val="0.0" interpolate="accelerate" factor="0.5"/>
+	</animation>
+</animations>

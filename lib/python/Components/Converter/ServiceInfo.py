@@ -451,6 +451,12 @@ class ServiceInfo(Converter):
 	text = property(getText)
 
 	@cached
+	def _aml_width(self):
+		try:
+			return int(open("/sys/class/video/frame_width").read().strip())
+		except Exception:
+			return 0
+
 	def getValue(self):
 		result = -1
 		service = self.source.service

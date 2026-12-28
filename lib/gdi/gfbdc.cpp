@@ -1,3 +1,4 @@
+#include <lib/gdi/glcompositor.h>
 #include <lib/gdi/gfbdc.h>
 
 #include <lib/base/init.h>
@@ -227,15 +228,20 @@ void gFBDC::exec(const gOpcode *o)
 		break;
 	}
 	case gOpcode::flush:
-#ifdef USE_LIBVUGLES2
-		if (gles_is_animation())
-			gles_do_animation();
+		if (gGLCompositor::getInstance()->isActive())
+			gGLCompositor::getInstance()->blitSurface(&surface, gRegion(), true);
 		else
-			fb->blit();
-		gles_flush();
+		{
+#ifdef USE_LIBVUGLES2
+			if (gles_is_animation())
+				gles_do_animation();
+			else
+				fb->blit();
+			gles_flush();
 #else
-		fb->blit();
+			fb->blit();
 #endif
+		}
 #if defined(CONFIG_ION)
 		if (surface_back.data_phys)
 		{
@@ -537,6 +543,7 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 #endif
 
 	m_pixmap = new gPixmap(&surface);
+	gGLCompositor::getInstance()->init(surface.x, surface.y);
 	invalidateNativeSpinner();
 
 #ifdef CONFIG_ION
@@ -551,6 +558,7 @@ bool gFBDC::suspendGraphics()
 
 	if (m_graphics_suspended)
 		return true;
+	gGLCompositor::getInstance()->shutdown();
 	if (!fb || fb->Available() <= 0 || !fb->lfb || surface.stride <= 0 || surface.y <= 0)
 		return false;
 	const size_t pageBytes = static_cast<size_t>(surface.stride) * surface.y;

@@ -74,6 +74,7 @@ is usually caused by not marking PSignals as immutable.
 #include <lib/gui/erectangle.h>
 #include <lib/gui/estack.h>
 #include <lib/gui/ebutton.h>
+#include <lib/gui/ewindowanimation.h>
 #include <lib/gui/ewindow.h>
 #include <lib/gui/ewidgetdesktop.h>
 #include <lib/gui/ewindowstyle.h>
@@ -281,6 +282,7 @@ class iDVBChannelList   { protected: iDVBChannelList() {}   virtual ~iDVBChannel
 %include <lib/gui/ecanvas.h>
 %include <lib/gui/eqrcode.h>
 %include <lib/gui/ebutton.h>
+%include <lib/gui/ewindowanimation.h>
 %include <lib/gui/ewindow.h>
 %include <lib/gui/eslider.h>
 %include <lib/gui/epositiongauge.h>

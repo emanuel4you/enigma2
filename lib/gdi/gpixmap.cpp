@@ -855,7 +855,7 @@ void gPixmap::drawRectangle(const gRegion& region, const eRect& area, const gRGB
 		if (direction == GRADIENT_VERTICAL) {
 			// draw center rect
 			if (!mRect.empty()) {
-				if (alphablend && !cornerData.radiusSet) {
+				if (alphablend) {
 					for (int y = mRect.top(); y < mRect.bottom(); ++y) {
 						uint32_t* dstptr = (uint32_t*)(((uint8_t*)surface->data) + y * surface->stride + mRect.left() * surface->bypp);
 						const gRGB* src = (gRGB*)&gradientBuf[y - area.top()];

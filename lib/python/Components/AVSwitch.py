@@ -1066,8 +1066,21 @@ class AVSwitchBase:
 		self.createConfig()
 
 	def readAvailableModes(self):
-		modes = eAVControl.getInstance().getAvailableModes()
-		return modes.split()
+		modes = eAVControl.getInstance().getAvailableModes().split()
+		if not modes:
+			import re
+			try:
+				for line in open("/sys/class/amhdmitx/amhdmitx0/disp_cap"):
+					s = line.strip().rstrip("*")
+					m = re.match(r"^(\d+[ip])(\d+)hz$", s)
+					if m:
+						base, hz = m.group(1), m.group(2)
+						val = base if hz == "60" else f"{base}{hz}"
+						if val not in modes:
+							modes.append(val)
+			except Exception:
+				pass
+		return modes
 
 	def is24hzAvailable(self):
 		BoxInfo.setItem("have24hz", eAVControl.getInstance().has24hz())
@@ -1086,6 +1099,7 @@ class AVSwitchBase:
 		if len(modes) < 2:
 			self.modes_preferred = self.readAvailableModes()
 			print(f"[AVSwitch] Used default modes: {self.modes_preferred}.")
+		self.modes_preferred = [m[:-4] if m.endswith("60hz") else (m[:-2] if m.endswith("hz") else m) for m in self.modes_preferred]
 		if len(self.modes_preferred) <= 2:
 			print(f"[AVSwitch] Preferend modes not okay, possible driver failer, length={len(self.modes_preferred)}.")
 			self.modes_preferred = self.readAvailableModes()
@@ -1211,6 +1225,10 @@ class AVSwitchBase:
 			rates = [rate for rate in self.rates[mode] if self.isModeAvailable(port, mode, rate, availableModes)]  # List all rates which are completely valid.
 			if len(rates):  # If at least one rate is OK then add this mode.
 				results.append((mode, rates))
+		if not results and port == "HDMI":
+			for m in ("720p", "1080i", "1080p", "2160p"):
+				if m in self.rates:
+					results.append((m, [r for r in ("50Hz", "60Hz", "multi") if r in self.rates[m]]))
 		return results
 
 	def getPortList(self):
