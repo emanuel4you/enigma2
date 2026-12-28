@@ -462,3 +462,17 @@ void fbClass::disableManualBlit()
 }
 
 
+
+void fbClass::releaseForEGL()
+{
+	if (lfb)
+	{
+		munmap(lfb, available);
+		lfb = nullptr;
+	}
+	if (fd >= 0)
+	{
+		close(fd);
+		fd = -1;
+	}
+}

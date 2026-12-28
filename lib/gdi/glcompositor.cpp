@@ -231,7 +231,7 @@ void gGLCompositor::shutdown()
 			eglDestroySurface(m_display, m_surface);
 			m_surface = EGL_NO_SURFACE;
 		}
-		eglTerminate(m_display);
+		// keep display handle alive for libMali.so
 		m_display = EGL_NO_DISPLAY;
 	}
 

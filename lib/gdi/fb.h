@@ -34,6 +34,7 @@ public:
 #endif
 	void enableManualBlit();
 	void disableManualBlit();
+	void releaseForEGL();
 	int showConsole(int state);
 	int SetMode(int xRes, int yRes, int bpp);
 	void getMode(int &xres, int &yres, int &bpp);

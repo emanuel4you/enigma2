@@ -543,6 +543,7 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 #endif
 
 	m_pixmap = new gPixmap(&surface);
+	if (fb) fb->releaseForEGL();
 	gGLCompositor::getInstance()->init(surface.x, surface.y);
 	invalidateNativeSpinner();
 
