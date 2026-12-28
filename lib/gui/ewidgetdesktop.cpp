@@ -203,15 +203,19 @@ void eWidgetDesktop::invalidateWidget(const gRegion &region, const eWidget *widg
 		return;
 	}
 
-	if (!(widget->m_vis & eWidget::wVisShow))
+	if (!widget || !(widget->m_vis & eWidget::wVisShow))
 		return;
+
+	const eWidget *root = widget;
+	while (root->m_parent)
+		root = root->m_parent;
 
 	gRegion mregion = region;
 	if (layer == -1)
-		for (int layer = 0; layer < MAX_LAYER; ++layer)
-			invalidateWidgetLayer(mregion, widget, layer);
+		for (int l = 0; l < MAX_LAYER; ++l)
+			invalidateWidgetLayer(mregion, root, l);
 	else
-		invalidateWidgetLayer(mregion, widget, layer);
+		invalidateWidgetLayer(mregion, root, layer);
 }
 
 void eWidgetDesktop::invalidate(const gRegion &region, const eWidget *widget, int layer)
