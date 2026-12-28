@@ -2,6 +2,7 @@
 #include <linux/fb.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+
 #include <lib/gdi/glcompositor.h>
 #include <lib/base/eerror.h>
 
@@ -31,6 +32,50 @@ static const char *kFragmentShaderSrc =
 	"void main() {\n"
 	"    vec4 c = texture2D(uTex, vUV).bgra;\n"
 	"    gl_FragColor = vec4(c.rgb * uAlpha, c.a * uAlpha);\n"
+	"}\n";
+
+// Hardware GLES2 SDF Rounded-Box + 2/3-Stop Gradient + Border Fragment Shader
+static const char *kRectFragmentShaderSrc =
+	"precision mediump float;\n"
+	"uniform vec4 uRect;\n"        // x, y, w, h in logical pixels
+	"uniform vec4 uColor0;\n"      // RGBA (0..1)
+	"uniform vec4 uColor1;\n"      // RGBA (0..1)
+	"uniform vec4 uColor2;\n"      // RGBA (0..1)
+	"uniform vec4 uParams;\n"      // x=radius, y=borderWidth, z=gradDir, w=numColors
+	"uniform vec4 uBorderColor;\n" // RGBA (0..1)
+	"uniform float uAlpha;\n"
+	"varying vec2 vUV;\n"
+	"float roundedBoxSDF(vec2 p, vec2 b, float r) {\n"
+	"    vec2 q = abs(p) - b + vec2(r);\n"
+	"    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
+	"}\n"
+	"void main() {\n"
+	"    float t = 0.0;\n"
+	"    int dir = int(uParams.z + 0.5);\n"
+	"    if (dir == 1) t = vUV.y;\n"
+	"    else if (dir == 2) t = vUV.x;\n"
+	"    else if (dir == 3) t = (vUV.x + vUV.y) * 0.5;\n"
+	"    else if (dir == 4) t = clamp(length(vUV - vec2(0.5)) * 2.0, 0.0, 1.0);\n"
+	"    vec4 fillCol = uColor0;\n"
+	"    int stops = int(uParams.w + 0.5);\n"
+	"    if (stops == 2) {\n"
+	"        fillCol = mix(uColor0, uColor1, t);\n"
+	"    } else if (stops >= 3) {\n"
+	"        if (t < 0.5) fillCol = mix(uColor0, uColor1, t * 2.0);\n"
+	"        else fillCol = mix(uColor1, uColor2, (t - 0.5) * 2.0);\n"
+	"    }\n"
+	"    vec2 halfSize = uRect.zw * 0.5;\n"
+	"    vec2 pos = (vUV - vec2(0.5)) * uRect.zw;\n"
+	"    float r = min(uParams.x, min(halfSize.x, halfSize.y));\n"
+	"    float dist = roundedBoxSDF(pos, halfSize, r);\n"
+	"    float edgeAlpha = 1.0 - smoothstep(-0.75, 0.75, dist);\n"
+	"    vec4 outCol = fillCol;\n"
+	"    if (uParams.y > 0.0) {\n"
+	"        float borderMix = smoothstep(-uParams.y - 0.75, -uParams.y + 0.75, dist);\n"
+	"        outCol = mix(fillCol, uBorderColor, borderMix);\n"
+	"    }\n"
+	"    float a = outCol.a * edgeAlpha * uAlpha;\n"
+	"    gl_FragColor = vec4(outCol.rgb, a);\n"
 	"}\n";
 
 gGLCompositor *gGLCompositor::getInstance()
@@ -93,7 +138,7 @@ bool gGLCompositor::compileShaders()
 	{
 		char log[512];
 		glGetProgramInfoLog(m_program, sizeof(log), nullptr, log);
-		eWarning("[gGLCompositor] Program link failed: %s", log);
+		eWarning("[gGLCompositor] Texture program link failed: %s", log);
 		glDeleteProgram(m_program);
 		m_program = 0;
 		return false;
@@ -105,6 +150,39 @@ bool gGLCompositor::compileShaders()
 	m_uni_screen = glGetUniformLocation(m_program, "uScreen");
 	m_uni_alpha = glGetUniformLocation(m_program, "uAlpha");
 	m_uni_tex = glGetUniformLocation(m_program, "uTex");
+
+	// Compile SDF Rounded-Box & Gradient Shader
+	GLuint rvs = compileShader(GL_VERTEX_SHADER, kVertexShaderSrc);
+	GLuint rfs = compileShader(GL_FRAGMENT_SHADER, kRectFragmentShaderSrc);
+	if (rvs && rfs)
+	{
+		m_rect_program = glCreateProgram();
+		glAttachShader(m_rect_program, rvs);
+		glAttachShader(m_rect_program, rfs);
+		glLinkProgram(m_rect_program);
+		glDeleteShader(rvs);
+		glDeleteShader(rfs);
+		GLint rlinked = 0;
+		glGetProgramiv(m_rect_program, GL_LINK_STATUS, &rlinked);
+		if (rlinked)
+		{
+			m_rattr_pos = glGetAttribLocation(m_rect_program, "aPos");
+			m_rattr_uv = glGetAttribLocation(m_rect_program, "aUV");
+			m_runi_rect = glGetUniformLocation(m_rect_program, "uRect");
+			m_runi_screen = glGetUniformLocation(m_rect_program, "uScreen");
+			m_runi_color0 = glGetUniformLocation(m_rect_program, "uColor0");
+			m_runi_color1 = glGetUniformLocation(m_rect_program, "uColor1");
+			m_runi_color2 = glGetUniformLocation(m_rect_program, "uColor2");
+			m_runi_params = glGetUniformLocation(m_rect_program, "uParams");
+			m_runi_borderColor = glGetUniformLocation(m_rect_program, "uBorderColor");
+			m_runi_alpha = glGetUniformLocation(m_rect_program, "uAlpha");
+		}
+		else
+		{
+			glDeleteProgram(m_rect_program);
+			m_rect_program = 0;
+		}
+	}
 	return true;
 }
 
@@ -213,8 +291,8 @@ bool gGLCompositor::init(int width, int height)
 	m_fb_height = fbH;
 	m_initialized = true;
 
-	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (skin=%dx%d -> fb=%dx%d, renderer=%s)",
-		major, minor, width, height, fbW, fbH, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
+	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (skin=%dx%d -> fb=%dx%d, rectShader=%d, renderer=%s)",
+		major, minor, width, height, fbW, fbH, m_rect_program ? 1 : 0, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
 	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }
@@ -230,11 +308,17 @@ void gGLCompositor::shutdown()
 			if (kv.second.tex)
 				glDeleteTextures(1, &kv.second.tex);
 		m_textures.clear();
+		m_queues.clear();
 
 		if (m_program)
 		{
 			glDeleteProgram(m_program);
 			m_program = 0;
+		}
+		if (m_rect_program)
+		{
+			glDeleteProgram(m_rect_program);
+			m_rect_program = 0;
 		}
 	}
 
@@ -251,7 +335,6 @@ void gGLCompositor::shutdown()
 			eglDestroySurface(m_display, m_surface);
 			m_surface = EGL_NO_SURFACE;
 		}
-		// keep display handle alive for libMali.so
 		m_display = EGL_NO_DISPLAY;
 	}
 
@@ -265,6 +348,7 @@ void gGLCompositor::shutdown()
 void gGLCompositor::removeLayer(uintptr_t key)
 {
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_queues.erase(key);
 	auto it = m_textures.find(key);
 	if (it != m_textures.end())
 	{
@@ -272,9 +356,25 @@ void gGLCompositor::removeLayer(uintptr_t key)
 		{
 			eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 			glDeleteTextures(1, &it->second.tex);
+			eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 		}
 		m_textures.erase(it);
 	}
+}
+
+void gGLCompositor::queueLayerRect(uintptr_t key, const gGLRectCmd &cmd, bool post)
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	if (post)
+		m_queues[key].post.push_back(cmd);
+	else
+		m_queues[key].pre.push_back(cmd);
+}
+
+void gGLCompositor::clearLayerQueue(uintptr_t key)
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_queues.erase(key);
 }
 
 void gGLCompositor::uploadSurface(TextureEntry &entry, gUnmanagedSurface *surface, const gRegion &dirty)
@@ -283,7 +383,7 @@ void gGLCompositor::uploadSurface(TextureEntry &entry, gUnmanagedSurface *surfac
 		return;
 
 	bool fullUpload = false;
-	if (!entry.tex || entry.width != surface->x || entry.height != surface->y)
+	if (!entry.tex || entry.width != surface->x || entry.height != surface->y || entry.lastDataPtr != surface->data)
 	{
 		if (entry.tex)
 			glDeleteTextures(1, &entry.tex);
@@ -295,6 +395,7 @@ void gGLCompositor::uploadSurface(TextureEntry &entry, gUnmanagedSurface *surfac
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		entry.width = surface->x;
 		entry.height = surface->y;
+		entry.lastDataPtr = surface->data;
 		fullUpload = true;
 	}
 	else
@@ -351,6 +452,7 @@ void gGLCompositor::drawQuad(GLuint tex, int x, int y, int w, int h, float alpha
 		1.0f, 1.0f,  1.0f, 1.0f
 	};
 
+	glUseProgram(m_program);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, tex);
 	glUniform1i(m_uni_tex, 0);
@@ -367,6 +469,52 @@ void gGLCompositor::drawQuad(GLuint tex, int x, int y, int w, int h, float alpha
 	glDisableVertexAttribArray(m_attr_uv);
 }
 
+static inline void setUniformColor(GLint loc, const gRGB &c)
+{
+	// Enigma2 gRGB alpha: 0x00 = opaque, 0xFF = fully transparent
+	float a = (255 - c.a) / 255.0f;
+	glUniform4f(loc, c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, a);
+}
+
+void gGLCompositor::drawRoundedRect(const gGLRectCmd &cmd)
+{
+	if (!m_rect_program || cmd.rect.width() <= 0 || cmd.rect.height() <= 0 || cmd.alpha <= 0.001f)
+		return;
+
+	static const GLfloat kVerts[16] = {
+		0.0f, 0.0f,  0.0f, 0.0f,
+		1.0f, 0.0f,  1.0f, 0.0f,
+		0.0f, 1.0f,  0.0f, 1.0f,
+		1.0f, 1.0f,  1.0f, 1.0f
+	};
+
+	glUseProgram(m_rect_program);
+	glUniform4f(m_runi_rect,
+		static_cast<float>(cmd.rect.left()),
+		static_cast<float>(cmd.rect.top()),
+		static_cast<float>(cmd.rect.width()),
+		static_cast<float>(cmd.rect.height()));
+	glUniform2f(m_runi_screen, static_cast<float>(m_width), static_cast<float>(m_height));
+	setUniformColor(m_runi_color0, cmd.color0);
+	setUniformColor(m_runi_color1, cmd.color1);
+	setUniformColor(m_runi_color2, cmd.color2);
+	glUniform4f(m_runi_params,
+		cmd.radius,
+		cmd.borderWidth,
+		static_cast<float>(cmd.gradDir),
+		static_cast<float>(cmd.numColors));
+	setUniformColor(m_runi_borderColor, cmd.borderColor);
+	glUniform1f(m_runi_alpha, cmd.alpha);
+
+	glEnableVertexAttribArray(m_rattr_pos);
+	glEnableVertexAttribArray(m_rattr_uv);
+	glVertexAttribPointer(m_rattr_pos, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), kVerts);
+	glVertexAttribPointer(m_rattr_uv, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), kVerts + 2);
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+	glDisableVertexAttribArray(m_rattr_pos);
+	glDisableVertexAttribArray(m_rattr_uv);
+}
+
 void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool swap)
 {
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
@@ -378,7 +526,6 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	glUseProgram(m_program);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
@@ -386,11 +533,29 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	{
 		if (!layer.surface)
 			continue;
+
+		auto qit = m_queues.find(layer.key);
+		if (qit != m_queues.end())
+		{
+			for (const gGLRectCmd &cmd : qit->second.pre)
+				drawRoundedRect(cmd);
+		}
+		for (const gGLRectCmd &cmd : layer.prePrimitives)
+			drawRoundedRect(cmd);
+
 		TextureEntry &entry = m_textures[layer.key];
 		uploadSurface(entry, layer.surface, layer.dirty);
 		int w = layer.size.width() > 0 ? layer.size.width() : layer.surface->x;
 		int h = layer.size.height() > 0 ? layer.size.height() : layer.surface->y;
 		drawQuad(entry.tex, layer.position.x(), layer.position.y(), w, h, layer.alpha);
+
+		if (qit != m_queues.end())
+		{
+			for (const gGLRectCmd &cmd : qit->second.post)
+				drawRoundedRect(cmd);
+		}
+		for (const gGLRectCmd &cmd : layer.postPrimitives)
+			drawRoundedRect(cmd);
 	}
 
 	if (swap)
@@ -431,8 +596,8 @@ bool gGLCompositor::readPixelsBGRA(void *dst, int width, int height, int stride)
 		return false;
 
 	eglMakeCurrent(m_display, m_surface, m_surface, m_context);
-	int w = width < m_width ? width : m_width;
-	int h = height < m_height ? height : m_height;
+	int w = width < m_fb_width ? width : m_fb_width;
+	int h = height < m_fb_height ? height : m_fb_height;
 	std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
 	glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, tmp.data());
 
@@ -449,5 +614,6 @@ bool gGLCompositor::readPixelsBGRA(void *dst, int width, int height, int stride)
 			dstRow[x * 4 + 3] = srcRow[x * 4 + 3];
 		}
 	}
+	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }

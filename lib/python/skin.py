@@ -183,6 +183,11 @@ def InitSkins():
 
 # Method to load a skin XML file into the skin data structures.
 #
+def _loadPixmapSized(path, desktop=None, cached=True, width=0, height=0):
+	if path and path.lower().endswith(".svg") and width > 0 and height > 0:
+		return LoadPixmap(path, desktop, cached, width=width, height=height)
+	return LoadPixmap(path, desktop, cached)
+
 def applySingleAttribute(guiObject, desktop, attrib, value, scale=((1, 1), (1, 1))):
 	applyAllAttributes(guiObject, desktop, [(attrib, value)], scale)
 
