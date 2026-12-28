@@ -440,12 +440,31 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 	unsigned char *base_addr = fb->lfb;
 	unsigned long base_phys = fb->getPhysAddr();
 
+	static uint8_t *s_gl_shadow_fb = nullptr;
+	static size_t s_gl_shadow_fb_size = 0;
 	surface.x = xres;
 	surface.y = yres;
 	surface.bpp = bpp;
 	surface.bypp = bpp / 8;
-	surface.stride = fb->Stride();
-	surface.data = base_addr;
+	const int req_stride = xres * (bpp / 8);
+	if (req_stride > fb->Stride())
+	{
+		const size_t needed = static_cast<size_t>(req_stride) * yres;
+		if (needed > s_gl_shadow_fb_size)
+		{
+			free(s_gl_shadow_fb);
+			s_gl_shadow_fb = static_cast<uint8_t *>(aligned_alloc(64, (needed + 63) & ~size_t(63)));
+			s_gl_shadow_fb_size = needed;
+		}
+		std::memset(s_gl_shadow_fb, 0, needed);
+		surface.stride = req_stride;
+		surface.data = s_gl_shadow_fb;
+	}
+	else
+	{
+		surface.stride = fb->Stride();
+		surface.data = base_addr;
+	}
 
 	for (int y=0; y<yres; y++) // make whole screen transparent
 		memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
