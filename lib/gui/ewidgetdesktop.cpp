@@ -437,14 +437,23 @@ void eWidgetDesktop::paint()
 		/* walk all root windows. */
 	for (ePtrList<eWidget>::iterator i(m_root.begin()); i != m_root.end(); ++i)
 	{
-
 		if (!(i->m_vis & eWidget::wVisShow))
 			continue;
 
 		for (int l = 0; l < MAX_LAYER; ++l)
 		{
+			eWidgetDesktopCompBuffer *cb = i->m_comp_buffer[l];
+			if (!cb || !cb->m_dc || cb->m_dirty_region.empty())
+				continue;
+			{
+				gPainter clr(cb->m_dc);
+				clr.moveOffset(-cb->m_position);
+				clr.resetClip(cb->m_dirty_region);
+				clr.setBackgroundColor(gRGB(0, 0, 0, 0xFF));
+				clr.clear();
+				clr.resetOffset();
+			}
 			paintLayer(i, l);
-			paintBackground(i->m_comp_buffer[l]);
 		}
 	}
 

@@ -1,3 +1,9 @@
+try:
+	from PIL import Image as _PILImage
+	if not hasattr(_PILImage, "ANTIALIAS") and hasattr(_PILImage, "Resampling"):
+		_PILImage.ANTIALIAS = _PILImage.Resampling.LANCZOS
+except Exception:
+	pass
 from glob import glob
 from os import listdir, unlink
 from os.path import dirname, getmtime, isfile, join, splitext
