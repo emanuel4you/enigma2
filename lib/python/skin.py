@@ -2758,12 +2758,14 @@ def readSkin(screen, skin, names, desktop):
 						raise SkinError(f"Converter '{converterType}' failed for argument '{parms}': {err}")
 					connection.connect(source)
 				source = connection
+			_rparts = [x.strip() for x in widgetRenderer.split(",")]
+			_rname, _rargs = _rparts[0], _rparts[1:]
 			try:
-				rendererClass = my_import(".".join(("Components", "Renderer", widgetRenderer))).__dict__.get(widgetRenderer)
+				rendererClass = my_import(".".join(("Components", "Renderer", _rname))).__dict__.get(_rname)
 			except ImportError:
 				raise SkinError(f"Renderer '{widgetRenderer}' not found")
 			try:
-				renderer = rendererClass()  # Instantiate renderer.
+				renderer = rendererClass(*_rargs) if _rargs else rendererClass()  # Instantiate renderer.
 			except Exception as err:
 				raise SkinError(f"Renderer '{widgetRenderer}' failed to instantiate: {err}")
 			if source:
