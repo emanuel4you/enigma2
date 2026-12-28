@@ -196,6 +196,7 @@ bool gGLCompositor::init(int width, int height)
 
 	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (%dx%d, renderer=%s)",
 		major, minor, width, height, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
+	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }
 
@@ -373,6 +374,7 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 
 	if (swap)
 		eglSwapBuffers(m_display, m_surface);
+	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 void gGLCompositor::blitSurface(gUnmanagedSurface *surface, const gRegion &dirty, bool swap)
@@ -398,6 +400,7 @@ void gGLCompositor::swapBuffers()
 		return;
 	eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 	eglSwapBuffers(m_display, m_surface);
+	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 bool gGLCompositor::readPixelsBGRA(void *dst, int width, int height, int stride)
