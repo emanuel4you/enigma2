@@ -21,7 +21,7 @@ struct gGLRectCmd
 	gRGB color1;
 	gRGB color2;
 	int numColors = 1;
-	int gradDir = 0; // 0=solid, 1=vertical, 2=horizontal, 3=diagonal, 4=radial
+	int gradDir = 0;
 	float radius = 0.0f;
 	float borderWidth = 0.0f;
 	gRGB borderColor;
@@ -66,16 +66,26 @@ private:
 	gGLCompositor();
 	~gGLCompositor();
 
-	struct TextureEntry
+	struct TextureTile
 	{
 		GLuint tex = 0;
-		int width = 0;
-		int height = 0;
+		int x = 0;
+		int y = 0;
+		int w = 0;
+		int h = 0;
+	};
+
+	struct TextureEntry
+	{
+		int totalWidth = 0;
+		int totalHeight = 0;
 		const void *lastDataPtr = nullptr;
+		std::vector<TextureTile> tiles;
 	};
 
 	bool compileShaders();
 	GLuint compileShader(GLenum type, const char *src);
+	void freeTextureEntry(TextureEntry &entry);
 	void uploadSurface(TextureEntry &entry, gUnmanagedSurface *surface, const gRegion &dirty);
 	void drawQuad(GLuint tex, int x, int y, int w, int h, float alpha);
 
@@ -88,6 +98,7 @@ private:
 	int m_height = 0;
 	int m_fb_width = 0;
 	int m_fb_height = 0;
+	GLint m_max_tex_size = 2048;
 
 	EGLDisplay m_display = EGL_NO_DISPLAY;
 	EGLSurface m_surface = EGL_NO_SURFACE;

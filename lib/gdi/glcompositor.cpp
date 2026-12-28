@@ -281,6 +281,10 @@ bool gGLCompositor::init(int width, int height)
 		return false;
 	}
 
+	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &m_max_tex_size);
+	if (m_max_tex_size < 1024)
+		m_max_tex_size = 2048;
+
 	glViewport(0, 0, fbW, fbH);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
@@ -293,10 +297,26 @@ bool gGLCompositor::init(int width, int height)
 	m_fb_height = fbH;
 	m_initialized = true;
 
-	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 compositor active (skin=%dx%d -> fb=%dx%d, rectShader=%d, renderer=%s)",
-		major, minor, width, height, fbW, fbH, m_rect_program ? 1 : 0, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
+	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 active (skin=%dx%d -> fb=%dx%d, maxTex=%d, renderer=%s)",
+		major, minor, width, height, fbW, fbH, m_max_tex_size, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
 	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
+}
+
+void gGLCompositor::freeTextureEntry(TextureEntry &entry)
+{
+	for (TextureTile &t : entry.tiles)
+	{
+		if (t.tex)
+		{
+			glDeleteTextures(1, &t.tex);
+			t.tex = 0;
+		}
+	}
+	entry.tiles.clear();
+	entry.totalWidth = 0;
+	entry.totalHeight = 0;
+	entry.lastDataPtr = nullptr;
 }
 
 void gGLCompositor::shutdown()
@@ -307,8 +327,7 @@ void gGLCompositor::shutdown()
 	{
 		eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 		for (auto &kv : m_textures)
-			if (kv.second.tex)
-				glDeleteTextures(1, &kv.second.tex);
+			freeTextureEntry(kv.second);
 		m_textures.clear();
 		m_widget_rects.clear();
 
@@ -355,10 +374,10 @@ void gGLCompositor::removeLayer(uintptr_t key)
 	auto it = m_textures.find(key);
 	if (it != m_textures.end())
 	{
-		if (m_initialized && it->second.tex)
+		if (m_initialized)
 		{
 			eglMakeCurrent(m_display, m_surface, m_surface, m_context);
-			glDeleteTextures(1, &it->second.tex);
+			freeTextureEntry(it->second);
 			eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 		}
 		m_textures.erase(it);
@@ -385,67 +404,85 @@ void gGLCompositor::uploadSurface(TextureEntry &entry, gUnmanagedSurface *surfac
 
 	const GLint filter = (m_width == m_fb_width && m_height == m_fb_height) ? GL_NEAREST : GL_LINEAR;
 	bool fullUpload = false;
-	if (!entry.tex || entry.width != surface->x || entry.height != surface->y || entry.lastDataPtr != surface->data)
+	if (entry.tiles.empty() || entry.totalWidth != surface->x || entry.totalHeight != surface->y || entry.lastDataPtr != surface->data)
 	{
-		if (entry.tex)
-			glDeleteTextures(1, &entry.tex);
-		glGenTextures(1, &entry.tex);
-		glBindTexture(GL_TEXTURE_2D, entry.tex);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		entry.width = surface->x;
-		entry.height = surface->y;
+		freeTextureEntry(entry);
+		entry.totalWidth = surface->x;
+		entry.totalHeight = surface->y;
 		entry.lastDataPtr = surface->data;
+
+		const int maxDim = static_cast<int>(m_max_tex_size);
+		const int cols = (surface->x + maxDim - 1) / maxDim;
+		const int rows = (surface->y + maxDim - 1) / maxDim;
+		for (int r = 0; r < rows; ++r)
+		{
+			for (int c = 0; c < cols; ++c)
+			{
+				TextureTile tile;
+				tile.x = c * maxDim;
+				tile.y = r * maxDim;
+				tile.w = std::min(maxDim, surface->x - tile.x);
+				tile.h = std::min(maxDim, surface->y - tile.y);
+				glGenTextures(1, &tile.tex);
+				glBindTexture(GL_TEXTURE_2D, tile.tex);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+				entry.tiles.push_back(tile);
+			}
+		}
 		fullUpload = true;
-	}
-	else
-	{
-		glBindTexture(GL_TEXTURE_2D, entry.tex);
 	}
 
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-
 	const int rowPixels = surface->stride / 4;
-	if (fullUpload || dirty.empty())
-	{
-		if (rowPixels == surface->x)
-		{
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface->x, surface->y, 0, GL_RGBA, GL_UNSIGNED_BYTE, surface->data);
-		}
-		else
-		{
-			std::vector<uint32_t> packed(static_cast<size_t>(surface->x) * surface->y);
-			const uint8_t *src = static_cast<const uint8_t *>(surface->data);
-			for (int y = 0; y < surface->y; ++y)
-				std::memcpy(&packed[static_cast<size_t>(y) * surface->x], src + y * surface->stride, surface->x * 4);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, surface->x, surface->y, 0, GL_RGBA, GL_UNSIGNED_BYTE, packed.data());
-		}
-		return;
-	}
+	std::vector<uint32_t> tmpBuf;
 
-	const std::vector<eRect> &rects = dirty.rects;
-	std::vector<uint32_t> subBuf;
-	for (const eRect &r : rects)
+	for (TextureTile &tile : entry.tiles)
 	{
-		eRect cr = r & eRect(0, 0, surface->x, surface->y);
-		if (cr.empty())
+		glBindTexture(GL_TEXTURE_2D, tile.tex);
+		eRect tileRect(tile.x, tile.y, tile.w, tile.h);
+
+		if (fullUpload || dirty.empty())
+		{
+			if (tile.x == 0 && tile.w == surface->x && rowPixels == surface->x)
+			{
+				const uint8_t *src = static_cast<const uint8_t *>(surface->data) + tile.y * surface->stride;
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tile.w, tile.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, src);
+			}
+			else
+			{
+				tmpBuf.resize(static_cast<size_t>(tile.w) * tile.h);
+				const uint8_t *src = static_cast<const uint8_t *>(surface->data) + tile.y * surface->stride + tile.x * 4;
+				for (int y = 0; y < tile.h; ++y)
+					std::memcpy(&tmpBuf[static_cast<size_t>(y) * tile.w], src + y * surface->stride, tile.w * 4);
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tile.w, tile.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, tmpBuf.data());
+			}
 			continue;
-		const int w = cr.width();
-		const int h = cr.height();
-		const uint8_t *src = static_cast<const uint8_t *>(surface->data) + cr.top() * surface->stride + cr.left() * 4;
-		// Zero-copy fastpath when dirty rect spans full surface width
-		if (cr.left() == 0 && w == surface->x && rowPixels == surface->x)
-		{
-			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, cr.top(), w, h, GL_RGBA, GL_UNSIGNED_BYTE, src);
 		}
-		else
+
+		for (const eRect &r : dirty.rects)
 		{
-			subBuf.resize(static_cast<size_t>(w) * h);
-			for (int y = 0; y < h; ++y)
-				std::memcpy(&subBuf[static_cast<size_t>(y) * w], src + y * surface->stride, w * 4);
-			glTexSubImage2D(GL_TEXTURE_2D, 0, cr.left(), cr.top(), w, h, GL_RGBA, GL_UNSIGNED_BYTE, subBuf.data());
+			eRect cr = r & tileRect;
+			if (cr.empty())
+				continue;
+			const int w = cr.width();
+			const int h = cr.height();
+			const int tx = cr.left() - tile.x;
+			const int ty = cr.top() - tile.y;
+			const uint8_t *src = static_cast<const uint8_t *>(surface->data) + cr.top() * surface->stride + cr.left() * 4;
+			if (tx == 0 && w == tile.w && rowPixels == tile.w)
+			{
+				glTexSubImage2D(GL_TEXTURE_2D, 0, 0, ty, w, h, GL_RGBA, GL_UNSIGNED_BYTE, src);
+			}
+			else
+			{
+				tmpBuf.resize(static_cast<size_t>(w) * h);
+				for (int y = 0; y < h; ++y)
+					std::memcpy(&tmpBuf[static_cast<size_t>(y) * w], src + y * surface->stride, w * 4);
+				glTexSubImage2D(GL_TEXTURE_2D, 0, tx, ty, w, h, GL_RGBA, GL_UNSIGNED_BYTE, tmpBuf.data());
+			}
 		}
 	}
 }
@@ -530,7 +567,7 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	if (!m_initialized)
 		return;
 
-	m_has_layers = true;
+	m_has_layers = (layers.size() > 1);
 
 	eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 	glViewport(0, 0, m_fb_width, m_fb_height);
@@ -545,27 +582,22 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 		if (!layer.surface)
 			continue;
 
-		// 1. Draw GPU SDF Rounded-Box / Gradient primitives belonging to this screen layer (sorted by zOrder)
-		auto qit = m_widget_rects.find(layer.key);
-		if (qit != m_widget_rects.end() && !qit->second.empty())
-		{
-			std::vector<gGLRectCmd> sorted;
-			sorted.reserve(qit->second.size());
-			for (const auto &kv : qit->second)
-				sorted.push_back(kv.second);
-			std::sort(sorted.begin(), sorted.end(), [](const gGLRectCmd &a, const gGLRectCmd &b) {
-				return a.zOrder < b.zOrder;
-			});
-			for (const gGLRectCmd &cmd : sorted)
-				drawRoundedRect(cmd);
-		}
-
-		// 2. Upload only dirty regions of the widget text/pixmap layer and blend over GPU primitives
 		TextureEntry &entry = m_textures[layer.key];
 		uploadSurface(entry, layer.surface, layer.dirty);
-		int w = layer.size.width() > 0 ? layer.size.width() : layer.surface->x;
-		int h = layer.size.height() > 0 ? layer.size.height() : layer.surface->y;
-		drawQuad(entry.tex, layer.position.x(), layer.position.y(), w, h, layer.alpha);
+
+		const float sx = (layer.size.width() > 0 && layer.surface->x > 0)
+			? static_cast<float>(layer.size.width()) / layer.surface->x : 1.0f;
+		const float sy = (layer.size.height() > 0 && layer.surface->y > 0)
+			? static_cast<float>(layer.size.height()) / layer.surface->y : 1.0f;
+
+		for (const TextureTile &tile : entry.tiles)
+		{
+			const int dx = layer.position.x() + static_cast<int>(tile.x * sx);
+			const int dy = layer.position.y() + static_cast<int>(tile.y * sy);
+			const int dw = static_cast<int>(tile.w * sx);
+			const int dh = static_cast<int>(tile.h * sy);
+			drawQuad(tile.tex, dx, dy, dw, dh, layer.alpha);
+		}
 	}
 
 	if (swap)
