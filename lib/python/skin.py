@@ -223,6 +223,7 @@ class ComponentSizes:
 	def template(self, component_id):
 		return self.components.get(component_id, {}).get(self.TEMPLATE, None)
 
+if not hasattr(eListbox, "DefaultPageSize"): eListbox.DefaultPageSize = 0
 componentSizes = ComponentSizes()
 
 class TemplatedColors:
