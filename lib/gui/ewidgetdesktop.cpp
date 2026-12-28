@@ -183,7 +183,14 @@ void eWidgetDesktop::invalidateWidgetLayer(const gRegion &region, const eWidget 
 		invalidate(region);
 		return;
 	}
+	if (!widget || layer < 0 || layer >= MAX_LAYER)
+		return;
 	eWidgetDesktopCompBuffer *comp = widget->m_comp_buffer[layer];
+	if (!comp && layer == 0 && m_screen.m_dc)
+	{
+		createBufferForWidget(const_cast<eWidget *>(widget), layer);
+		comp = widget->m_comp_buffer[layer];
+	}
 	if (comp)
 		comp->m_dirty_region |= region;
 }
