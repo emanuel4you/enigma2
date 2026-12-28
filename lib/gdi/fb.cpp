@@ -50,7 +50,7 @@ fbClass::fbClass(const char *fb)
 	cmap.transp=trans;
 
 #ifdef CONFIG_ION
-	m_accel_fd = -1;
+	m_accel_fbFd = -1;
 #endif
 
 #if defined(CONFIG_ION) && !defined(DREAMBCM_ION_ACCEL)
@@ -143,7 +143,7 @@ fbClass::fbClass(const char *fb)
 			eDebug("[fb] mmap lion failed");
 err_ioc_free:
 			eFatal("[fb] failed to allocate accel memory via ION!!!");
-			m_accel_fd = -1;
+			m_accel_fbFd = -1;
 			memset(&free_data, 0, sizeof(free_data));
 			free_data.handle = alloc_data.handle;
 			if (ioctl(ion, ION_IOC_FREE, &free_data) < 0)
@@ -154,7 +154,7 @@ err_ioc_free:
 	else
 	{
 		eFatal("[fb] failed to open ION device node! no allocate accel memory available !!");
-		m_accel_fd = -1;
+		m_accel_fbFd = -1;
 	}
 #elif defined(DREAMBCM_ION_ACCEL)
 	/*
@@ -196,7 +196,7 @@ int fbClass::showConsole(int state)
 		{
 			eDebug("[fb] setting /dev/tty0 status failed.");
 		}
-		close(fd);
+		close(fbFd);
 	}
 	return 0;
 }
@@ -470,9 +470,9 @@ void fbClass::releaseForEGL()
 		munmap(lfb, available);
 		lfb = nullptr;
 	}
-	if (fd >= 0)
+	if (fbFd >= 0)
 	{
-		close(fd);
-		fd = -1;
+		close(fbFd);
+		fbFd = -1;
 	}
 }
