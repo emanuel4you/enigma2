@@ -26,6 +26,7 @@ struct gGLRectCmd
 	float borderWidth = 0.0f;
 	gRGB borderColor;
 	float alpha = 1.0f;
+	int zOrder = 0;
 };
 
 struct gGLLayer
@@ -37,8 +38,6 @@ struct gGLLayer
 	gRegion dirty;
 	float alpha;
 	int zPosition;
-	std::vector<gGLRectCmd> prePrimitives;
-	std::vector<gGLRectCmd> postPrimitives;
 };
 
 class gGLCompositor
@@ -49,10 +48,11 @@ public:
 	bool init(int width, int height);
 	void shutdown();
 	bool isActive() const { return m_initialized; }
+	bool hasActiveLayers() const;
 
 	void removeLayer(uintptr_t key);
-	void queueLayerRect(uintptr_t key, const gGLRectCmd &cmd, bool post = false);
-	void clearLayerQueue(uintptr_t key);
+	void upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKey, const gGLRectCmd &cmd);
+	void removeWidgetRect(uintptr_t widgetKey);
 	void compositeLayers(const std::vector<gGLLayer> &layers, bool swap = true);
 	void blitSurface(gUnmanagedSurface *surface, const gRegion &dirty, bool swap = true);
 	void drawRoundedRect(const gGLRectCmd &cmd);
@@ -74,12 +74,6 @@ private:
 		const void *lastDataPtr = nullptr;
 	};
 
-	struct LayerPrimitiveQueue
-	{
-		std::vector<gGLRectCmd> pre;
-		std::vector<gGLRectCmd> post;
-	};
-
 	bool compileShaders();
 	GLuint compileShader(GLenum type, const char *src);
 	void uploadSurface(TextureEntry &entry, gUnmanagedSurface *surface, const gRegion &dirty);
@@ -89,6 +83,7 @@ private:
 	mutable std::recursive_mutex m_mutex;
 
 	bool m_initialized = false;
+	bool m_has_layers = false;
 	int m_width = 0;
 	int m_height = 0;
 	int m_fb_width = 0;
@@ -115,12 +110,12 @@ private:
 	GLint m_runi_color0 = -1;
 	GLint m_runi_color1 = -1;
 	GLint m_runi_color2 = -1;
-	GLint m_runi_params = -1;      // radius, borderWidth, gradDir, numColors
+	GLint m_runi_params = -1;
 	GLint m_runi_borderColor = -1;
 	GLint m_runi_alpha = -1;
 
 	std::map<uintptr_t, TextureEntry> m_textures;
-	std::map<uintptr_t, LayerPrimitiveQueue> m_queues;
+	std::map<uintptr_t, std::map<uintptr_t, gGLRectCmd> > m_widget_rects;
 };
 
 #endif

@@ -228,6 +228,8 @@ void gFBDC::exec(const gOpcode *o)
 		break;
 	}
 	case gOpcode::flush:
+		if (gGLCompositor::getInstance()->hasActiveLayers())
+			break;
 		if (gGLCompositor::getInstance()->isActive())
 			gGLCompositor::getInstance()->blitSurface(&surface, gRegion(), true);
 		else
