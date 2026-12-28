@@ -466,8 +466,6 @@ void eWidgetDesktop::paint()
 void eWidgetDesktop::setDC(gDC *dc)
 {
 	m_screen.m_dc = dc;
-	if (m_style_id == 0 && gGLCompositor::getInstance()->isActive() && m_comp_mode != cmBuffered)
-		setCompositionMode(cmBuffered);
 	if (m_comp_mode == cmBuffered)
 		redrawComposition(1);
 }
