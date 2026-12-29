@@ -76,8 +76,9 @@ static const char *kRectFragmentShaderSrc =
 	"    bool isRight = (pos.x >= 0.0);\n"
 	"    bool isBottom = (pos.y >= 0.0);\n"
 	"    int bit = (!isRight && !isBottom) ? 1 : ((isRight && !isBottom) ? 2 : ((!isRight && isBottom) ? 4 : 8));\n"
-	"    int rem = edges - (edges / (bit * 2)) * (bit * 2);\n"
-	"    float r = (rem >= bit) ? rBase : 0.0;\n"
+	"    float fbit = float(bit);\n"
+	"    float hasBit = mod(floor(float(edges) / fbit), 2.0);\n"
+	"    float r = (hasBit >= 0.5) ? rBase : 0.0;\n"
 	"    float dist = roundedBoxSDF(pos, halfSize, r);\n"
 	"    float edgeAlpha = 1.0 - smoothstep(-0.75, 0.75, dist);\n"
 	"    vec4 outCol = fillCol;\n"
@@ -398,7 +399,12 @@ void gGLCompositor::removeLayer(uintptr_t key)
 void gGLCompositor::upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKey, const gGLRectCmd &cmd)
 {
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
-	m_widget_rects[layerKey][widgetKey] = cmd;
+	static uint64_t s_seq = 1;
+	auto &m = m_widget_rects[layerKey];
+	auto it = m.find(widgetKey);
+	gGLRectCmd copy = cmd;
+	copy.seq = (it != m.end()) ? it->second.seq : s_seq++;
+	m[widgetKey] = copy;
 }
 
 void gGLCompositor::removeWidgetRect(uintptr_t widgetKey)
@@ -596,7 +602,8 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 		for (const auto &kv : qit->second)
 			sorted.push_back(kv.second);
 		std::sort(sorted.begin(), sorted.end(), [](const gGLRectCmd &a, const gGLRectCmd &b) {
-			return a.zOrder < b.zOrder;
+			if (a.zOrder != b.zOrder) return a.zOrder < b.zOrder;
+			return a.seq < b.seq;
 		});
 		for (const gGLRectCmd &cmd : sorted)
 			drawRoundedRect(cmd);

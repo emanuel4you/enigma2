@@ -28,6 +28,7 @@ struct gGLRectCmd
 	gRGB borderColor;
 	float alpha = 1.0f;
 	int zOrder = 0;
+	uint64_t seq = 0;
 };
 
 struct gGLLayer

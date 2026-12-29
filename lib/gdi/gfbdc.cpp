@@ -223,15 +223,21 @@ void gFBDC::exec(const gOpcode *o)
 
 		++t;
 
-		fb->blit();
-		fb->waitVSync();
+		if (!gGLCompositor::getInstance()->isActive())
+		{
+			fb->blit();
+			fb->waitVSync();
+		}
 		break;
 	}
 	case gOpcode::flush:
 		if (gGLCompositor::getInstance()->hasActiveLayers())
 			break;
 		if (gGLCompositor::getInstance()->isActive())
+		{
 			gGLCompositor::getInstance()->blitSurface(&surface, gRegion(), true);
+			break;
+		}
 		else
 		{
 #ifdef USE_LIBVUGLES2

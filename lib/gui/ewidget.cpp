@@ -178,6 +178,13 @@ void eWidget::show()
 		m_stack->invalidateChilds();
 }
 
+static void removeWidgetTreeFromGL(eWidget *w)
+{
+	if (!w)
+		return;
+	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(w));
+}
+
 void eWidget::hide()
 {
 	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
@@ -343,7 +350,10 @@ void eWidget::insertIntoParent()
 void eWidget::doPaint(gPainter &painter, const gRegion &r, int layer)
 {
 	if (m_visible_with_childs.empty())
+	{
+		gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 		return;
+	}
 	gRegion region = r, childs = r;
 	/* we were in parent's space, now we are in local space */
 	region.moveBy(-position());
@@ -389,6 +399,7 @@ void eWidget::recalcClipRegionsWhenVisible()
 
 void eWidget::parentRemoved()
 {
+	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 	m_parent = 0;
 }
 
