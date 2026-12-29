@@ -164,6 +164,7 @@ err_ioc_free:
 #else
 	eDebug("[fb] %dk video mem", available/1024);
 	lfb = nullptr;
+	if (!available) available = 1920 * 1080 * 4;
 #endif
 #ifndef CONFIG_ION
 	if (!lfb)
@@ -334,6 +335,7 @@ int fbClass::SetMode(int nxRes, int nyRes, int nbpp)
     available = fix.smem_len;
 	/* map new framebuffer */
 	lfb = nullptr;
+	if (!available) available = 1920 * 1080 * 4;
 #endif
 
 	// Clear all pages, a page left over from the previous run shows up on the first page flip.
@@ -469,6 +471,7 @@ void fbClass::releaseForEGL()
 	{
 		munmap(lfb, available);
 		lfb = nullptr;
+	if (!available) available = 1920 * 1080 * 4;
 	}
 	if (fbFd >= 0)
 	{

@@ -513,8 +513,9 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 		surface.data = base_addr;
 	}
 
-	for (int y=0; y<yres; y++) // make whole screen transparent
-		memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
+	if (fb->lfb)
+		for (int y=0; y<yres; y++) // make whole screen transparent
+			memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
 
 	surface.data_phys = base_phys;
 
@@ -577,7 +578,7 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 #ifndef CONFIG_ION
 	/* accel is already set in fb.cpp */
 	eDebug("[gFBDC] %dkB available for acceleration surfaces.", (fb->Available() - fb_size)/1024);
-	if (gAccel::getInstance())
+	if (fb->lfb && gAccel::getInstance())
 #ifdef HAVE_AMLOGIC_FBDEV
 		gAccel::getInstance()->setAccelMemorySpace(fb->lfb + fb_size, base_phys + fb_size, fb->Available() - fb_size);
 #else
