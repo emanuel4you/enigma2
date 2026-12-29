@@ -1227,6 +1227,7 @@ void gDC::exec(const gOpcode *o)
 				cmd.gradDir = 0;
 			}
 			gGLCompositor::getInstance()->enqueueFrameRect(cmd);
+			m_pixmap->fill(clip, gRGB(0, 0, 0, 0xFF));
 			handledByGL = true;
 		}
 		if (!handledByGL)

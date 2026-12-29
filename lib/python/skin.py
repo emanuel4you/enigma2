@@ -723,12 +723,12 @@ def parseGradient(value):
 
 	value = gradients.get(value, value)
 	data = [x.strip() for x in value.split(",")]
-	gradientColors = [gRGB(0x00000000), gRGB(0x00FFFFFF), gRGB(0x00FFFFFF)]  # Start color, center color, end color.
+	gradientColors = []
 	colorCount = 0
 	for color in data[:3]:
 		if not validColor(color):
 			break
-		gradientColors[colorCount] = parseColor(color)
+		gradientColors.append(parseColor(color))
 		colorCount += 1
 	if colorCount == 2:  # Two colors means start and end, drawRectangle treats center == end as a two color gradient.
 		gradientColors[2] = gradientColors[1]
