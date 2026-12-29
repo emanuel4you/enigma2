@@ -26,7 +26,7 @@ static const char *kVertexShaderSrc =
 	"}\n";
 
 static const char *kFragmentShaderSrc =
-	"precision mediump float;\n"
+	"precision highp float;\n"
 	"uniform sampler2D uTex;\n"
 	"uniform float uAlpha;\n"
 	"varying vec2 vUV;\n"
@@ -34,11 +34,13 @@ static const char *kFragmentShaderSrc =
 	"    vec4 c = texture2D(uTex, vUV).bgra;\n"
 	"    if (c.a < 0.004 && (c.r > 0.004 || c.g > 0.004 || c.b > 0.004))\n"
 	"        c.a = 1.0;\n"
-	"    gl_FragColor = vec4(c.rgb * uAlpha, c.a * uAlpha);\n"
+	"    float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;\n"
+	"    vec3 rgb = clamp(c.rgb + vec3(dither), 0.0, 1.0);\n"
+	"    gl_FragColor = vec4(rgb * uAlpha, c.a * uAlpha);\n"
 	"}\n";
 
 static const char *kRectFragmentShaderSrc =
-	"precision mediump float;\n"
+	"precision highp float;\n"
 	"uniform vec4 uRect;\n"
 	"uniform vec4 uColor0;\n"
 	"uniform vec4 uColor1;\n"
