@@ -422,7 +422,7 @@ int eWidget::event(int event, void *data, void *data2)
 				painter.setBackgroundColor(m_background_color);
 			const int r = getCornerRadius();
 			const bool isTopScreen = (!m_parent);
-			const bool hasVisibleBg = (m_have_background_color && m_background_color.a == 0 && isTopScreen);
+			const bool hasVisibleBg = (m_have_background_color && (isTopScreen || r > 0));
 			if (r || m_gradient_set || hasVisibleBg)
 			{
 				eWidget *root = this;
