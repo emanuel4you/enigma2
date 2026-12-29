@@ -32,6 +32,8 @@ static const char *kFragmentShaderSrc =
 	"varying vec2 vUV;\n"
 	"void main() {\n"
 	"    vec4 c = texture2D(uTex, vUV).bgra;\n"
+	"    if (c.a < 0.004 && (c.r > 0.004 || c.g > 0.004 || c.b > 0.004))\n"
+	"        c.a = 1.0;\n"
 	"    gl_FragColor = vec4(c.rgb * uAlpha, c.a * uAlpha);\n"
 	"}\n";
 
@@ -288,8 +290,15 @@ bool gGLCompositor::init(int width, int height)
 	glViewport(0, 0, fbW, fbH);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	if (layers.size() > 1)
+	{
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	}
+	else
+	{
+		glDisable(GL_BLEND);
+	}
 
 	m_width = width;
 	m_height = height;
