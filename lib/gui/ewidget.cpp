@@ -421,7 +421,9 @@ int eWidget::event(int event, void *data, void *data2)
 			if (m_have_background_color)
 				painter.setBackgroundColor(m_background_color);
 			const int r = getCornerRadius();
-			if (r || m_gradient_set)
+			const bool isTopScreen = (!m_parent || m_parent == getDesktop(0));
+			const bool hasVisibleBg = (m_have_background_color && m_background_color.a < 255);
+			if (r || m_gradient_set || hasVisibleBg)
 			{
 				eWidget *root = this;
 				ePoint absP = position();
@@ -436,7 +438,7 @@ int eWidget::event(int event, void *data, void *data2)
 				cmd.cornerEdges = m_cornerRadiusEdges;
 				cmd.borderWidth = drawborder ? static_cast<float>(m_border_width) : 0.0f;
 				cmd.borderColor = m_border_color;
-				cmd.zOrder = m_z_position;
+				cmd.zOrder = isTopScreen ? -100 : m_z_position;
 				cmd.alpha = 1.0f;
 				if (m_gradient_set && !m_gradient_colors.empty())
 				{
