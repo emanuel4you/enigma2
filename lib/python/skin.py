@@ -1688,6 +1688,8 @@ class AttributeParser:
 		self.guiObject.setTitle(value)
 
 	def transparent(self, value):
+		if isinstance(self.guiObject, ePixmap) and not parseBoolean("transparent", value):
+			return
 		self.guiObject.setTransparent(1 if parseBoolean("transparent", value) else 0)
 
 	def underline(self, value):

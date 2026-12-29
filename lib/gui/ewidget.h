@@ -142,8 +142,6 @@ private:
 	std::vector<gRGB> m_gradient_colors;
 
 	int m_cornerRadius;
-	ePtr<gPixmap> m_cached_bg;
-	eSize m_cached_bg_size;
 	uint8_t m_cornerRadiusEdges;
 	int m_tag;
 

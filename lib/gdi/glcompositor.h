@@ -23,6 +23,7 @@ struct gGLRectCmd
 	int numColors = 1;
 	int gradDir = 0;
 	float radius = 0.0f;
+	int cornerEdges = 15;
 	float borderWidth = 0.0f;
 	gRGB borderColor;
 	float alpha = 1.0f;

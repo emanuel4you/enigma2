@@ -71,7 +71,13 @@ static const char *kRectFragmentShaderSrc =
 	"    }\n"
 	"    vec2 halfSize = uRect.zw * 0.5;\n"
 	"    vec2 pos = (vUV - vec2(0.5)) * uRect.zw;\n"
-	"    float r = min(uParams.x, min(halfSize.x, halfSize.y));\n"
+	"    float rBase = min(uParams.x, min(halfSize.x, halfSize.y));\n"
+	"    int edges = int(uBorderColor.a * 255.0 + 0.5);\n"
+	"    bool isRight = (pos.x >= 0.0);\n"
+	"    bool isBottom = (pos.y >= 0.0);\n"
+	"    int bit = (!isRight && !isBottom) ? 1 : ((isRight && !isBottom) ? 2 : ((!isRight && isBottom) ? 4 : 8));\n"
+	"    int rem = edges - (edges / (bit * 2)) * (bit * 2);\n"
+	"    float r = (rem >= bit) ? rBase : 0.0;\n"
 	"    float dist = roundedBoxSDF(pos, halfSize, r);\n"
 	"    float edgeAlpha = 1.0 - smoothstep(-0.75, 0.75, dist);\n"
 	"    vec4 outCol = fillCol;\n"
@@ -554,7 +560,7 @@ void gGLCompositor::drawRoundedRect(const gGLRectCmd &cmd)
 		cmd.borderWidth,
 		static_cast<float>(cmd.gradDir),
 		static_cast<float>(cmd.numColors));
-	setUniformColor(m_runi_borderColor, cmd.borderColor);
+	if (cmd.borderWidth <= 0.0f) glUniform4f(m_runi_borderColor, 0.0f, 0.0f, 0.0f, (cmd.cornerEdges & 15) / 255.0f); else setUniformColor(m_runi_borderColor, cmd.borderColor);
 	glUniform1f(m_runi_alpha, cmd.alpha);
 
 	glEnableVertexAttribArray(m_rattr_pos);
@@ -579,14 +585,21 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	if (layers.size() > 1)
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+	auto qit = m_widget_rects.find(1);
+	if (qit != m_widget_rects.end() && !qit->second.empty())
 	{
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	}
-	else
-	{
-		glDisable(GL_BLEND);
+		std::vector<gGLRectCmd> sorted;
+		sorted.reserve(qit->second.size());
+		for (const auto &kv : qit->second)
+			sorted.push_back(kv.second);
+		std::sort(sorted.begin(), sorted.end(), [](const gGLRectCmd &a, const gGLRectCmd &b) {
+			return a.zOrder < b.zOrder;
+		});
+		for (const gGLRectCmd &cmd : sorted)
+			drawRoundedRect(cmd);
 	}
 
 	for (const gGLLayer &layer : layers)

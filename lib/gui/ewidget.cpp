@@ -1,3 +1,4 @@
+#include <lib/gdi/glcompositor.h>
 #include <lib/gui/ewidget.h>
 #include <lib/gui/ewidgetdesktop.h>
 
@@ -179,6 +180,7 @@ void eWidget::show()
 
 void eWidget::hide()
 {
+	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 	/* TODO: when hiding an upper level widget, widgets get hidden but keep the */
 	/* wVisShow flag (because when the widget is shown again, the widgets must */
 	/* become visible again. */
@@ -245,7 +247,6 @@ void eWidget::destruct()
 
 void eWidget::setBackgroundColor(const gRGB &col)
 {
-	m_cached_bg = nullptr;
 	m_background_color = col;
 	m_have_background_color = true;
 }
@@ -304,6 +305,7 @@ void eWidget::mayKillFocus()
 
 eWidget::~eWidget()
 {
+	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 	if (m_stack)
 	{
 		m_stack->forgetStackChild(this);
@@ -410,51 +412,37 @@ int eWidget::event(int event, void *data, void *data2)
 			const int r = getCornerRadius();
 			if (r || m_gradient_set)
 			{
-				const eSize sz = size();
-				if (sz.width() > 0 && sz.height() > 0)
+				eWidget *root = this;
+				ePoint absP = position();
+				while (root->m_parent)
 				{
-					if (!m_cached_bg || m_cached_bg_size != sz)
-					{
-						m_cached_bg = new gPixmap(sz, 32, 1);
-						m_cached_bg_size = sz;
-						ePtr<gDC> bg_dc = new gDC(m_cached_bg);
-						gPainter bgp(bg_dc);
-						bgp.resetClip(eRect(ePoint(0, 0), sz));
-						bgp.setBackgroundColor(gRGB(0, 0, 0, 0xFF));
-						bgp.clear();
-						if (m_gradient_set)
-							bgp.setGradient(m_gradient_colors, m_gradient_direction, m_gradient_alphablend);
-						if (m_have_background_color)
-							bgp.setBackgroundColor(m_background_color);
-						if (r)
-							bgp.setRadius(r, m_cornerRadiusEdges);
-						if (r && drawborder)
-						{
-							if (!m_gradient_set && m_alphaBlend)
-							{
-								bgp.setBackgroundColor(m_have_background_color ? m_background_color : gRGB(0, 0, 0));
-								bgp.setBorder(m_border_color, m_border_width);
-								bgp.drawRectangle(eRect(ePoint(0, 0), sz), m_alphaBlend);
-							}
-							else
-							{
-								bgp.setBackgroundColor(m_border_color);
-								bgp.drawRectangle(eRect(ePoint(0, 0), sz));
-								if (r)
-									bgp.setRadius(r, m_cornerRadiusEdges);
-								bgp.setBackgroundColor(m_have_background_color ? m_background_color : gRGB(0, 0, 0));
-								bgp.drawRectangle(eRect(m_border_width, m_border_width, sz.width() - m_border_width * 2, sz.height() - m_border_width * 2));
-							}
-						}
-						else
-						{
-							bgp.drawRectangle(eRect(ePoint(0, 0), sz), !m_gradient_set && m_alphaBlend);
-						}
-					}
-					painter.blit(m_cached_bg, ePoint(0, 0), eRect(), gPixmap::blitAlphaBlend);
-					if (r && drawborder)
-						drawborder = false;
+					root = root->m_parent;
+					absP += root->position();
 				}
+				gGLRectCmd cmd;
+				cmd.rect = eRect(absP, size());
+				cmd.radius = static_cast<float>(r);
+				cmd.cornerEdges = m_cornerRadiusEdges;
+				cmd.borderWidth = drawborder ? static_cast<float>(m_border_width) : 0.0f;
+				cmd.borderColor = m_border_color;
+				cmd.zOrder = m_z_position;
+				cmd.alpha = 1.0f;
+				if (m_gradient_set && !m_gradient_colors.empty())
+				{
+					cmd.numColors = static_cast<int>(m_gradient_colors.size());
+					cmd.color0 = m_gradient_colors[0];
+					cmd.color1 = cmd.numColors > 1 ? m_gradient_colors[1] : cmd.color0;
+					cmd.color2 = cmd.numColors > 2 ? m_gradient_colors[2] : cmd.color1;
+					cmd.gradDir = m_gradient_direction + 1;
+				}
+				else
+				{
+					cmd.numColors = 1;
+					cmd.color0 = m_have_background_color ? m_background_color : gRGB(0, 0, 0);
+					cmd.gradDir = 0;
+				}
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), cmd);
+				drawborder = false;
 			}
 			else
 			{
@@ -550,7 +538,6 @@ void eWidget::setBackgroundGradient(const gRGB &startcolor, const gRGB &midcolor
 
 void eWidget::setCornerRadius(int radius, uint8_t edges)
 {
-	m_cached_bg = nullptr;
 	m_cornerRadius = radius;
 	m_cornerRadiusEdges = edges;
 	invalidate();
