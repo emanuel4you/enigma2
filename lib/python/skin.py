@@ -1300,6 +1300,7 @@ class AttributeParser:
 
 	def cornerRadius(self, value):
 		radius, edgeValue = parseRadius(value)
+		self._corner_radius = radius
 		self.guiObject.setCornerRadius(radius, edgeValue)
 
 	def enableWrapAround(self, value):
@@ -1628,6 +1629,9 @@ class AttributeParser:
 				self.guiObject.setItemCornerRadiusMarkedandSelected(rad, 15)
 		elif hasattr(self.guiObject, "setCornerRadius"):
 			self.guiObject.setCornerRadius(rad, 15)
+
+	def cornerRadiusEdges(self, value):
+		self.cornerEdges(value)
 
 	def cornerEdges(self, value):
 		if hasattr(self.guiObject, "setCornerRadius"):
