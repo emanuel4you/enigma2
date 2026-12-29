@@ -719,7 +719,13 @@ def parseFontScale(value, scale=((1, 1), (1, 1))):
 
 def parseGradient(value):
 	def validColor(value):
-		return (value.startswith("#") and len(value) in (9, 7)) or value in colors
+		if len(gradientColors) == 1:
+		gradientColors = [gradientColors[0], gradientColors[0], gradientColors[0]]
+	elif len(gradientColors) == 2:
+		gradientColors.append(gradientColors[1])
+	elif not gradientColors:
+		gradientColors = [gRGB(0xFF000000), gRGB(0x00000000), gRGB(0x00000000)]
+	return (value.startswith("#") and len(value) in (9, 7)) or value in colors
 
 	value = gradients.get(value, value)
 	data = [x.strip() for x in value.split(",")]
