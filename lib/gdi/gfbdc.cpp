@@ -1,3 +1,7 @@
+#include <sys/mman.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
 #include <lib/gdi/glcompositor.h>
 #include <lib/gdi/gfbdc.h>
 
@@ -444,23 +448,67 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 #endif
 	if (gGLCompositor::getInstance()->init(xres, yres))
 	{
-		static gUnmanagedSurface s_ion_surface;
+		static uint8_t *s_ion_ptr = nullptr;
+		static size_t s_ion_size = 0;
+		static int s_ion_dmabuf_fd = -1;
 		const int req_stride = xres * (bpp / 8);
 		const size_t needed = static_cast<size_t>(req_stride) * yres;
-		if (!s_ion_surface.data || s_ion_surface.x != xres || s_ion_surface.y != yres || s_ion_surface.stride != req_stride)
+		if (!s_ion_ptr || needed > s_ion_size)
 		{
-			if (s_ion_surface.data && gAccel::getInstance())
-				gAccel::getInstance()->accelFree(&s_ion_surface);
-			s_ion_surface = gUnmanagedSurface(xres, yres, bpp);
-			s_ion_surface.stride = req_stride;
-			if (!gAccel::getInstance() || gAccel::getInstance()->accelAlloc(&s_ion_surface) != 0)
+			if (s_ion_ptr && s_ion_dmabuf_fd >= 0)
 			{
-				s_ion_surface.data = aligned_alloc(64, (needed + 63) & ~size_t(63));
-				s_ion_surface.data_phys = 0;
+				munmap(s_ion_ptr, s_ion_size);
+				close(s_ion_dmabuf_fd);
+				s_ion_dmabuf_fd = -1;
+			}
+			else if (s_ion_ptr)
+			{
+				free(s_ion_ptr);
+			}
+			s_ion_ptr = nullptr;
+			int ion_fd = open("/dev/ion", O_RDWR | O_CLOEXEC);
+			if (ion_fd >= 0)
+			{
+				struct { size_t len; size_t align; unsigned int heap_id_mask; unsigned int flags; int handle; } alloc_d = { needed, 4096, 1u << 0, 0, 0 };
+				if (ioctl(ion_fd, _IOWR('I', 0, alloc_d), &alloc_d) < 0)
+				{
+					alloc_d.heap_id_mask = 1u << 1;
+					ioctl(ion_fd, _IOWR('I', 0, alloc_d), &alloc_d);
+				}
+				if (alloc_d.handle > 0)
+				{
+					struct { int handle; int fd; } fd_d = { alloc_d.handle, -1 };
+					if (ioctl(ion_fd, _IOWR('I', 4, fd_d), &fd_d) == 0 && fd_d.fd >= 0)
+					{
+						void *mapped = mmap(nullptr, needed, PROT_READ | PROT_WRITE, MAP_SHARED, fd_d.fd, 0);
+						if (mapped != MAP_FAILED)
+						{
+							s_ion_ptr = static_cast<uint8_t *>(mapped);
+							s_ion_dmabuf_fd = fd_d.fd;
+							s_ion_size = needed;
+						}
+						else
+							close(fd_d.fd);
+					}
+					struct { int handle; } free_d = { alloc_d.handle };
+					ioctl(ion_fd, _IOWR('I', 1, free_d), &free_d);
+				}
+				close(ion_fd);
+			}
+			if (!s_ion_ptr)
+			{
+				s_ion_ptr = static_cast<uint8_t *>(aligned_alloc(64, (needed + 63) & ~size_t(63)));
+				s_ion_size = needed;
 			}
 		}
-		std::memset(s_ion_surface.data, 0, needed);
-		surface = s_ion_surface;
+		std::memset(s_ion_ptr, 0, needed);
+		surface.x = xres;
+		surface.y = yres;
+		surface.bpp = bpp;
+		surface.bypp = bpp / 8;
+		surface.stride = req_stride;
+		surface.data = s_ion_ptr;
+		surface.data_phys = 0;
 		surface_back.data = 0;
 		surface_back.data_phys = 0;
 		surface_third.data = 0;
