@@ -290,15 +290,8 @@ bool gGLCompositor::init(int width, int height)
 	glViewport(0, 0, fbW, fbH);
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
-	if (layers.size() > 1)
-	{
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	}
-	else
-	{
-		glDisable(GL_BLEND);
-	}
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	m_width = width;
 	m_height = height;
@@ -583,8 +576,15 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	if (layers.size() > 1)
+	{
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	}
+	else
+	{
+		glDisable(GL_BLEND);
+	}
 
 	for (const gGLLayer &layer : layers)
 	{
