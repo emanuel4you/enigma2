@@ -163,7 +163,7 @@ err_ioc_free:
 	eDebug("[fb] Using Dreambox Broadcom per-surface ION allocator");
 #else
 	eDebug("[fb] %dk video mem", available/1024);
-	lfb=(unsigned char*)mmap(0, available, PROT_WRITE|PROT_READ, MAP_SHARED, fbFd, 0);
+	lfb = nullptr;
 #endif
 #ifndef CONFIG_ION
 	if (!lfb)
@@ -333,7 +333,7 @@ int fbClass::SetMode(int nxRes, int nyRes, int nbpp)
     m_phys_mem = fix.smem_start;
     available = fix.smem_len;
 	/* map new framebuffer */
-	lfb=(unsigned char*)mmap(0, stride * screeninfo.yres_virtual, PROT_WRITE|PROT_READ, MAP_SHARED, fbFd, 0);
+	lfb = nullptr;
 #endif
 
 	// Clear all pages, a page left over from the previous run shows up on the first page flip.

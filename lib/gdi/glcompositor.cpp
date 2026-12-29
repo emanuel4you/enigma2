@@ -285,7 +285,7 @@ bool gGLCompositor::init(int width, int height)
 		return false;
 	}
 
-	eglSwapInterval(m_display, 1);
+	eglSwapInterval(m_display, 0);
 
 	if (!compileShaders())
 	{
@@ -311,7 +311,6 @@ bool gGLCompositor::init(int width, int height)
 
 	eDebug("[gGLCompositor] Mali EGL %d.%d + GLES2 active (skin=%dx%d -> fb=%dx%d, maxTex=%d, renderer=%s)",
 		major, minor, width, height, fbW, fbH, m_max_tex_size, reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
-	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }
 
@@ -390,7 +389,6 @@ void gGLCompositor::removeLayer(uintptr_t key)
 		{
 			eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 			freeTextureEntry(it->second);
-			eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 		}
 		m_textures.erase(it);
 	}
@@ -656,7 +654,6 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 
 	if (swap)
 		eglSwapBuffers(m_display, m_surface);
-	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 void gGLCompositor::setPendingDirtyRegion(const gRegion &dirty)
@@ -696,7 +693,6 @@ void gGLCompositor::swapBuffers()
 		return;
 	eglMakeCurrent(m_display, m_surface, m_surface, m_context);
 	eglSwapBuffers(m_display, m_surface);
-	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 bool gGLCompositor::readPixelsBGRA(void *dst, int width, int height, int stride)
@@ -724,6 +720,5 @@ bool gGLCompositor::readPixelsBGRA(void *dst, int width, int height, int stride)
 			dstRow[x * 4 + 3] = srcRow[x * 4 + 3];
 		}
 	}
-	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 	return true;
 }
