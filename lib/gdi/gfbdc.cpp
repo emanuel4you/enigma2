@@ -1,7 +1,3 @@
-#include <sys/mman.h>
-#include <fcntl.h>
-#include <unistd.h>
-#include <sys/ioctl.h>
 #include <lib/gdi/glcompositor.h>
 #include <lib/gdi/gfbdc.h>
 
@@ -190,7 +186,7 @@ void gFBDC::exec(const gOpcode *o)
 	case gOpcode::flip:
 	{
 #if defined(CONFIG_ION) || defined(DREAMNEXTGEN) || defined(HAVE_AMLOGIC_FBDEV)
-		if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(getSurfaceOffset(surface));
+		fb->setOffset(getSurfaceOffset(surface));
 
 		if (surface_back.data_phys)
 			rotateSurfaces();
@@ -202,9 +198,9 @@ void gFBDC::exec(const gOpcode *o)
 			surface_back = s;
 
 			if (surface.data_phys > surface_back.data_phys)
-				if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(surface_back.y);
+				fb->setOffset(surface_back.y);
 			else
-				if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(0);
+				fb->setOffset(0);
 		}
 #endif
 		break;
@@ -284,14 +280,14 @@ void gFBDC::exec(const gOpcode *o)
 				}
 
 				fb->waitVSync();
-				if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(getSurfaceOffset(surface));
+				fb->setOffset(getSurfaceOffset(surface));
 				rotateSurfaces();
 			}
 			else
 #endif
 			{
 				fb->waitVSync();
-				if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(getSurfaceOffset(surface));
+				fb->setOffset(getSurfaceOffset(surface));
 
 				rotateSurfaces();
 
@@ -319,7 +315,7 @@ void gFBDC::exec(const gOpcode *o)
 		if (surface_back.data_phys && surface.data)
 		{
 			fb->waitVSync();
-			if (!gGLCompositor::getInstance()->isActive()) fb->setOffset(getSurfaceOffset(surface));
+			fb->setOffset(getSurfaceOffset(surface));
 
 			rotateSurfaces();
 
@@ -446,90 +442,6 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 	if (grc)
 		grc->lock();
 #endif
-	if (gGLCompositor::getInstance()->init(xres, yres))
-	{
-		static uint8_t *s_ion_ptr = nullptr;
-		static size_t s_ion_size = 0;
-		static int s_ion_dmabuf_fd = -1;
-		const int req_stride = xres * (bpp / 8);
-		const size_t needed = static_cast<size_t>(req_stride) * yres;
-		if (!s_ion_ptr || needed > s_ion_size)
-		{
-			if (s_ion_ptr && s_ion_dmabuf_fd >= 0)
-			{
-				munmap(s_ion_ptr, s_ion_size);
-				close(s_ion_dmabuf_fd);
-				s_ion_dmabuf_fd = -1;
-			}
-			else if (s_ion_ptr)
-			{
-				free(s_ion_ptr);
-			}
-			s_ion_ptr = nullptr;
-			int ion_fd = open("/dev/ion", O_RDWR | O_CLOEXEC);
-			if (ion_fd >= 0)
-			{
-				struct { size_t len; size_t align; unsigned int heap_id_mask; unsigned int flags; int handle; } alloc_d = { needed, 4096, 1u << 0, 0, 0 };
-				if (ioctl(ion_fd, _IOWR('I', 0, alloc_d), &alloc_d) < 0)
-				{
-					alloc_d.heap_id_mask = 1u << 1;
-					ioctl(ion_fd, _IOWR('I', 0, alloc_d), &alloc_d);
-				}
-				if (alloc_d.handle > 0)
-				{
-					struct { int handle; int fd; } fd_d = { alloc_d.handle, -1 };
-					if (ioctl(ion_fd, _IOWR('I', 4, fd_d), &fd_d) == 0 && fd_d.fd >= 0)
-					{
-						void *mapped = mmap(nullptr, needed, PROT_READ | PROT_WRITE, MAP_SHARED, fd_d.fd, 0);
-						if (mapped != MAP_FAILED)
-						{
-							s_ion_ptr = static_cast<uint8_t *>(mapped);
-							s_ion_dmabuf_fd = fd_d.fd;
-							s_ion_size = needed;
-						}
-						else
-							close(fd_d.fd);
-					}
-					struct { int handle; } free_d = { alloc_d.handle };
-					ioctl(ion_fd, _IOWR('I', 1, free_d), &free_d);
-				}
-				close(ion_fd);
-			}
-			if (!s_ion_ptr)
-			{
-				s_ion_ptr = static_cast<uint8_t *>(aligned_alloc(64, (needed + 63) & ~size_t(63)));
-				s_ion_size = needed;
-			}
-		}
-		std::memset(s_ion_ptr, 0, needed);
-		surface.x = xres;
-		surface.y = yres;
-		surface.bpp = bpp;
-		surface.bypp = bpp / 8;
-		surface.stride = req_stride;
-		surface.data = s_ion_ptr;
-		surface.data_phys = 0;
-		surface_back.data = 0;
-		surface_back.data_phys = 0;
-		surface_third.data = 0;
-		surface_third.data_phys = 0;
-		m_number_of_pages = 1;
-		if (!surface.clut.data)
-		{
-			surface.clut.colors = 256;
-			surface.clut.data = new gRGB[surface.clut.colors];
-			memset(static_cast<void*>(surface.clut.data), 0, sizeof(*surface.clut.data)*surface.clut.colors);
-		}
-		surface_back.clut = surface.clut;
-		surface_third.clut = surface.clut;
-#ifdef CONFIG_ION
-		if (grc)
-			grc->unlock();
-#endif
-		eDebug("[gFBDC] ION+GL mode active: %dx%dx%d (phys=0x%x, no fbdev SetMode/lfb)", xres, yres, bpp, surface.data_phys);
-		return;
-	}
-
 	fb->SetMode(xres, yres, bpp);
 
 	unsigned char *base_addr = fb->lfb;
@@ -561,9 +473,8 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 		surface.data = base_addr;
 	}
 
-	if (fb->lfb)
-		for (int y=0; y<yres; y++) // make whole screen transparent
-			memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
+	for (int y=0; y<yres; y++) // make whole screen transparent
+		memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
 
 	surface.data_phys = base_phys;
 
@@ -626,7 +537,7 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 #ifndef CONFIG_ION
 	/* accel is already set in fb.cpp */
 	eDebug("[gFBDC] %dkB available for acceleration surfaces.", (fb->Available() - fb_size)/1024);
-	if (fb->lfb && gAccel::getInstance())
+	if (gAccel::getInstance())
 #ifdef HAVE_AMLOGIC_FBDEV
 		gAccel::getInstance()->setAccelMemorySpace(fb->lfb + fb_size, base_phys + fb_size, fb->Available() - fb_size);
 #else
@@ -701,17 +612,8 @@ bool gFBDC::suspendGraphics()
 	 */
 	if (gAccel::getInstance())
 		gAccel::getInstance()->sync();
-	if (gGLCompositor::getInstance()->isActive())
-	{
-		gGLCompositor::getInstance()->clearAllRects();
-		if (surface.data && surface.stride > 0 && surface.y > 0)
-			std::memset(surface.data, 0, static_cast<size_t>(surface.stride) * surface.y);
-	}
-	else
-	{
-		std::memset(fb->lfb, 0, pageBytes * pages);
-		fb->blit();
-	}
+	std::memset(fb->lfb, 0, pageBytes * pages);
+	fb->blit();
 	eDebug("[gFBDC] framebuffer graphics suspended; cleared %zu OSD page(s) at %dx%d", pages, surface.x, surface.y);
 	return true;
 }
