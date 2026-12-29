@@ -208,7 +208,7 @@ class FrontendInfo(Converter):
 			case self.SLOT_NUMBER:
 				num = self.source.slot_number
 				result = -1 if num is None else num
-			case self.INPUT:
+			case self.INPUT_NUMBER:
 				num = getattr(self.source, "input_number", None)
 				if num is None:
 					num = self.source.slot_number
