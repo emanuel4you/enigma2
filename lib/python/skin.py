@@ -1301,9 +1301,1848 @@ class AttributeParser:
 	def cornerRadius(self, value):
 		radius, edgeValue = parseRadius(value)
 		self.guiObject.setCornerRadius(radius, edgeValue)
-				case "cornerRadiusEdges":
-		_ebits = {"topLeft": 1, "topRight": 2, "bottomLeft": 4, "bottomRight": 8}
-		_mask = 0
-		for _e in value.split(","):
-			_mask |= _ebits.get(_e.strip(), 0)
-		guiObject.setCornerRadius(guiObject.getCornerRadius(), _mask or 15)
+
+	def enableWrapAround(self, value):
+		self.guiObject.setWrapAround(parseBoolean("enablewraparound", value))
+
+	def entryFont(self, value):
+		self.guiObject.setEntryFont(parseFont(value, self.scaleTuple))
+
+	def errorCorrection(self, value):
+		self.guiObject.setErrorCorrection(parseErrorCorrection(value))
+
+	def excludes(self, value):
+		pass
+
+	def flags(self, value):
+		if value in variables:
+			value = variables[value]
+		errors = []
+		flags = [x.strip() for x in value.split(",")]
+		for flag in flags:
+			try:
+				self.guiObject.setFlag(eWindow.__dict__[flag])
+			except KeyError:
+				errors.append(flag)
+		if errors:
+			print(f"[Skin] Error: Attribute 'flags' with value '{value}' has invalid element(s) '{"', '".join(errors)}'!")
+
+	def font(self, value):
+		self.guiObject.setFont(parseFont(value, self.scaleTuple))
+
+	def fontScale(self, value):
+		scaleType, size = parseFontScale(value, self.scaleTuple)
+		if size and scaleType:
+			self.guiObject.setFontScale(scaleType, size)
+
+	def foregroundColor(self, value):
+		if "," in value or value in gradients:
+			self.guiObject.setForegroundGradient(*parseGradient(value))  # Only for eSlider.
+		else:
+			self.guiObject.setForegroundColor(parseColor(value, 0x00FFFFFF))
+
+	def foregroundColorSelected(self, value):
+		self.guiObject.setForegroundColorSelected(parseColor(value, 0x00FFFFFF))
+
+	def foregroundGradient(self, value):
+		self.guiObject.setForegroundGradient(*parseGradient(value))
+		attribDeprecationWarning("foregroundGradient", "foregroundColor")
+
+	def gradientMode(self, value):  # Per-slider opt-in; existing skins keep their rendering behavior.
+		self.guiObject.setGradientMode(parseOptions({"legacy": 0, "explicit": 1}, "gradientMode", value, 0))
+
+	def hAlign(self, value):  # This typo catcher definition uses an inconsistent name, use 'horizontalAlignment' instead!
+		self.horizontalAlignment(value)
+		# attribDeprecationWarning("hAlign", "horizontalAlignment")
+
+	def halign(self, value):  # This legacy definition uses an inconsistent name, use 'horizontalAlignment' instead!
+		self.horizontalAlignment(value)
+		# attribDeprecationWarning("halign", "horizontalAlignment")
+
+	def headerFont(self, value):
+		self.guiObject.setHeaderFont(parseFont(value, self.scaleTuple))
+
+	def headerForegroundColor(self, value):
+		self.guiObject.setHeaderColor(parseColor(value, 0x00000000))
+
+	def horizontalAlignment(self, value):
+		self.guiObject.setHAlign(parseHorizontalAlignment(value))
+
+	def ignoreWidgets(self, value):  # This is only used for Screens to ignore optional widgets.
+		pass
+
+	def includes(self, value):  # Same as conditional.  Created to partner new "excludes" attribute.
+		pass
+
+	def itemAlignment(self, value):
+		self.guiObject.setItemAlignment(parseItemAlignment(value))
+
+	def itemCornerRadius(self, value):
+		radius, edgeValue = parseRadius(value)
+		self.guiObject.setItemCornerRadius(radius, edgeValue)
+
+	def itemCornerRadiusMarked(self, value):
+		radius, edgeValue = parseRadius(value)
+		self.guiObject.setItemCornerRadiusMarked(radius, edgeValue)
+
+	def itemCornerRadiusMarkedAndSelected(self, value):
+		radius, edgeValue = parseRadius(value)
+		self.guiObject.setItemCornerRadiusMarkedAndSelected(radius, edgeValue)
+
+	def itemCornerRadiusSelected(self, value):
+		radius, edgeValue = parseRadius(value)
+		self.guiObject.setItemCornerRadiusSelected(radius, edgeValue)
+
+	def itemGradient(self, value):
+		self.guiObject.setItemGradient(*parseGradient(value))
+
+	def itemGradientMarked(self, value):
+		self.guiObject.setItemGradientMarked(*parseGradient(value))
+
+	def itemGradientMarkedAndSelected(self, value):
+		self.guiObject.setItemGradientMarkedAndSelected(*parseGradient(value))
+
+	def itemGradientSelected(self, value):
+		self.guiObject.setItemGradientSelected(*parseGradient(value))
+
+	def itemHeight(self, value):
+		# print(f"[Skin] DEBUG: Scale itemHeight {int(value)} -> {self.applyVerticalScale(value)}.")
+		self.guiObject.setItemHeight(self.applyVerticalScale(value))
+
+	def itemSpacing(self, value):
+		if len(value.split(",")) == 1:  # These values will be stripped in parseCoordinate().
+			value = f"{value},{value}"
+		self.guiObject.setItemSpacing(parsePosition(value, self.scaleTuple, self.guiObject, self.desktop))
+
+	def itemWidth(self, value):
+		# print(f"[Skin] DEBUG: Scale itemWidth {int(value)} -> {self.applyHorizontalScale(value)}.")
+		self.guiObject.setItemWidth(self.applyHorizontalScale(value))
+
+	def label(self, value):  # This is a dummy method for the parser.
+		pass
+
+	def layout(self, value):  # This is a dummy method for the parser.
+		pass
+
+	def listOrientation(self, value):  # Used by eListBox.
+		self.guiObject.setOrientation(parseListOrientation(value))
+
+	def noWrap(self, value):
+		self.wrap("0" if parseBoolean("nowrap", value) else "1")
+		# attribDeprecationWarning("noWrap", "wrap")
+
+	def objectTypes(self, value):  # This is a dummy method for the parser.
+		pass
+
+	def orientation(self, value):  # Used by eSlider.
+		self.guiObject.setOrientation(*parseOrientation(value))
+
+	def OverScan(self, value):  # This legacy definition uses an inconsistent name, use 'overScan' instead!
+		self.overScan(value)
+		attribDeprecationWarning("OverScan", "overScan")
+
+	def overScan(self, value):
+		self.guiObject.setOverscan(value)
+
+	def padding(self, value):
+		leftPadding, topPadding, rightPadding, bottomPadding = parsePadding("padding", value)
+		self.guiObject.setPadding(eRect(self.applyHorizontalScale(leftPadding), self.applyVerticalScale(topPadding), self.applyHorizontalScale(rightPadding), self.applyVerticalScale(bottomPadding)))
+
+	def pixmap(self, value):
+		option = value.find("#")
+		path = value[:option] if option != -1 else value
+		if path.lower().endswith(".svg"):
+			path = path.replace("/usr/share/enigma2/Default-WQHD/Default-WQHD/", "/usr/share/enigma2/Default-WQHD/")
+			if not isfile(path):
+				path = resolveFilename(SCOPE_SKINS, path)
+		if (path.lower().endswith(".svg") or "DreamOS" in path) and isfile(path):
+			sz = self.guiObject.size()
+			w, h = sz.width(), sz.height()
+			if w > 0 and h > 0:
+				if hasattr(self.guiObject, "setScale"):
+					if hasattr(self.guiObject, "setScale"): self.guiObject.setScale(1)
+				return
+		if hasattr(self.guiObject, "setAlphatest"):
+			self.guiObject.setAlphatest(2)
+		self.guiObject.setPixmap(parsePixmap(value, self.desktop))
+		if value.endswith("menu.png"):
+			self.guiObject.setZPosition(-1)
+
+	def pointer(self, value):
+		(name, pos) = (x.strip() for x in value.split(":", 1))
+		ptr = parsePixmap(name, self.desktop)
+		pos = parsePosition(pos, self.scaleTuple)
+		self.guiObject.setPointer(0, ptr, pos)
+
+	def position(self, value):
+		self.guiObject.move(ePoint(*value) if isinstance(value, tuple) else parsePosition(value, self.scaleTuple, self.guiObject, self.desktop, self.guiObject.csize()))
+
+	def quietZone(self, value):
+		self.guiObject.setQuietZone(parseInteger(value, 4))
+
+	def resolution(self, value):  # This is a dummy method for the parser.
+		pass
+
+	def scale(self, value):
+		self.guiObject.setPixmapScale(parseScale(value))
+
+	def scaleFlags(self, value):  # This is a temporary patch until the code and skins using this attribute is updated.
+		self.scale(value)
+
+	def scrollbarBackgroundColor(self, value):
+		self.guiObject.setScrollbarBackgroundColor(parseColor(value, 0x00000000))
+
+	def scrollbarBackgroundGradient(self, value):
+		self.guiObject.setScrollbarBackgroundGradient(*parseGradient(value))
+
+	def scrollbarBackgroundPicture(self, value):  # For compatibility same as 'scrollbarBackgroundPixmap', use 'scrollbarBackgroundPixmap' instead.
+		self.scrollbarBackgroundPixmap(value)
+		attribDeprecationWarning("scrollbarBackgroundPicture", "scrollbarBackgroundPixmap")
+
+	def scrollbarBackgroundPixmap(self, value):
+		self.guiObject.setScrollbarBackgroundPixmap(parsePixmap(value, self.desktop))
+
+	def scrollbarbackgroundPixmap(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarBackgroundPixmap' instead!
+		self.scrollbarBackgroundPixmap(value)
+		attribDeprecationWarning("scrollbarbackgroundPixmap", "scrollbarBackgroundPixmap")
+
+	def scrollbarBorderColor(self, value):
+		self.guiObject.setScrollbarBorderColor(parseColor(value, 0x00FFFFFF))
+
+	def ringWidth(self, value):  # Used by eSlider with orientation="orCircular".
+		self.guiObject.setRingWidth(self.applyVerticalScale(value))
+
+	def scrollbarBorderWidth(self, value):
+		self.guiObject.setScrollbarBorderWidth(self.applyHorizontalScale(value))
+
+	def scrollbarForegroundColor(self, value):
+		self.guiObject.setScrollbarForegroundColor(parseColor(value, 0x00FFFFFF))
+
+	def scrollbarForegroundGradient(self, value):
+		self.guiObject.setScrollbarForegroundGradient(*parseGradient(value))
+
+	def scrollbarForegroundPixmap(self, value):
+		self.guiObject.setScrollbarForegroundPixmap(parsePixmap(value, self.desktop))
+
+	def scrollbarLength(self, value):
+		self.guiObject.setScrollbarLength(parseScrollbarLength(value, 0))
+
+	def scrollbarMode(self, value):
+		self.guiObject.setScrollbarMode(parseScrollbarMode(value))
+
+	def scrollbarOffset(self, value):
+		self.guiObject.setScrollbarOffset(parseInteger(value))
+
+	def scrollbarRadius(self, value):
+		radius, edgeValue = parseRadius(value)
+		self.guiObject.setScrollbarRadius(radius, edgeValue)
+
+	def scrollbarScroll(self, value):
+		self.guiObject.setScrollbarScroll(parseScrollbarScroll(value))
+
+	def scrollbarSliderBorderColor(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarBorderColor' instead!
+		self.scrollbarBorderColor(value)
+		attribDeprecationWarning("scrollbarSliderBorderColor", "scrollbarBorderColor")
+
+	def scrollbarSliderBorderWidth(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarBorderWidth' instead!
+		self.scrollbarBorderWidth(value)
+		attribDeprecationWarning("scrollbarSliderBorderWidth", "scrollbarBorderWidth")
+
+	def scrollbarSliderForegroundColor(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarForegroundColor' instead!
+		self.scrollbarForegroundColor(value)
+		attribDeprecationWarning("scrollbarSliderForegroundColor", "scrollbarForegroundColor")
+
+	def scrollbarSliderPicture(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarForegroundPixmap' instead!
+		self.scrollbarForegroundPixmap(value)
+		attribDeprecationWarning("scrollbarSliderPicture", "scrollbarForegroundPixmap")
+
+	def scrollbarSliderPixmap(self, value):  # This legacy definition uses an inconsistent name, use'scrollbarForegroundPixmap' instead!
+		self.scrollbarForegroundPixmap(value)
+		attribDeprecationWarning("scrollbarSliderPixmap", "scrollbarForegroundPixmap")
+
+	def scrollbarWidth(self, value):
+		self.guiObject.setScrollbarWidth(self.applyHorizontalScale(value))
+
+	def scrollText(self, value):
+		self.guiObject.setScrollText(*parseScrollText(value))
+
+	def secondFont(self, value):
+		self.valueFont(value)
+		attribDeprecationWarning("secondFont", "valueFont")
+
+	def secondfont(self, value):  # This legacy definition uses an inconsistent name, use 'secondFont' instead!
+		self.valueFont(value)
+		attribDeprecationWarning("secondfont", "valueFont")
+
+	def seek_pointer(self, value):  # This legacy definition uses an inconsistent name, use 'seekPointer' instead!
+		self.seekPointer(value)
+		# attribDeprecationWarning("seek_pointer", "seekPointer")
+
+	def seekPointer(self, value):
+		(name, pos) = (x.strip() for x in value.split(":", 1))
+		ptr = parsePixmap(name, self.desktop)
+		pos = parsePosition(pos, self.scaleTuple)
+		self.guiObject.setPointer(1, ptr, pos)
+
+	def selection(self, value):
+		self.guiObject.setSelectionEnable(1 if parseBoolean("selection", value) else 0)
+
+	def selectionDisabled(self, value):  # This legacy definition is a redundant option and is uncharacteristic, use 'selection="0"' etc instead!
+		self.guiObject.setSelectionEnable(0 if parseBoolean("selection", value) else 1)
+		# attribDeprecationWarning("selectionDisabled", "selection")
+
+	def selectionPixmap(self, value):
+		self.guiObject.setSelectionPixmap(parsePixmap(value, self.desktop))
+
+	def selectionZoom(self, value):
+		data = [x.strip() for x in value.split(",")]
+		value = parseInteger(data[0], 0)
+		if value > 500:
+			value = 500
+		mode = parseZoom(data[1], "selectionZoom") if len(data) == 2 else eListbox.zoomContentZoom
+		self.guiObject.setSelectionZoom(float(f"{(value // 100) + 1}.{value % 100:02}"), mode)
+
+	def selectionZoomSize(self, value):
+		data = [x.strip() for x in value.split(",")]
+		size = parseValuePair(f"{data[0]},{data[1]}", self.scaleTuple, self.guiObject, self.desktop)
+		mode = parseZoom(data[2], "selectionZoomSize") if len(data) == 3 else eListbox.zoomContentZoom
+		self.guiObject.setSelectionZoomSize(size[0], size[1], mode)
+
+	def separatorLineColor(self, value):
+		self.guiObject.setSeparatorColor(parseColor(value, 0x00000000))
+
+	def separatorLineSize(self, value):
+		self.guiObject.setSeparatorSize(eRect(*parseSeparator("separatorLineSize", value)))
+
+	def shadowColor(self, value):
+		self.guiObject.setShadowColor(parseColor(value, 0x00000000))
+
+	def shadowOffset(self, value):
+		self.guiObject.setShadowOffset(parsePosition(value, self.scaleTuple))
+
+	def selectionRadius(self, value):
+		rad = int(value.split(",")[0])
+		if hasattr(self.guiObject, "setItemCornerRadiusSelected"):
+			self.guiObject.setItemCornerRadiusSelected(rad, 15)
+			if hasattr(self.guiObject, "setItemCornerRadiusMarkedandSelected"):
+				self.guiObject.setItemCornerRadiusMarkedandSelected(rad, 15)
+		elif hasattr(self.guiObject, "setCornerRadius"):
+			self.guiObject.setCornerRadius(rad, 15)
+
+	def cornerEdges(self, value):
+		if hasattr(self.guiObject, "setCornerRadius"):
+			edge_map = {"all": 15, "top": 3, "bottom": 12, "left": 5, "right": 10, "topleft": 1, "topright": 2, "bottomleft": 4, "bottomright": 8}
+			mask = 0
+			for part in value.replace(";", ",").split(","):
+				mask |= edge_map.get(part.strip().lower(), 0)
+			self.guiObject.setCornerRadius(getattr(self, "_corner_radius", 0), mask or 15)
+
+	def size(self, value):
+		self.guiObject.resize(eSize(*value) if isinstance(value, tuple) else parseSize(value, self.scaleTuple, self.guiObject, self.desktop))
+
+	def sliderPixmap(self, value):  # For compatibility same as 'scrollbarSliderPixmap', use 'scrollbarForegroundPixmap' instead.
+		self.scrollbarForegroundPixmap(value)
+		attribDeprecationWarning("sliderPixmap", "scrollbarForegroundPixmap")
+
+	def spacing(self, value):
+		self.guiObject.setSpacing(parseInteger(value))
+
+	def spacingColor(self, value):
+		self.guiObject.setSpacingColor(parseColor(value, 0x00000000))
+
+	def stack(self, value):  # This is a dummy method for the parser.
+		pass
+
+	def tabWidth(self, value):
+		self.guiObject.setTabWidth(parseTabWidth(value, -1))
+
+	def tag(self, value):
+		self.guiObject.setTag(parseInteger(value, 0))
+
+	def text(self, value):
+		if value:
+			value = _(value)
+		self.guiObject.setText(value)
+
+	def textBorderColor(self, value):
+		self.guiObject.setTextBorderColor(parseColor(value, 0x00FFFFFF))
+
+	def textBorderWidth(self, value):
+		self.guiObject.setTextBorderWidth(self.applyVerticalScale(value))
+
+	def textOffset(self, value):
+		self.textPadding(value)
+		attribDeprecationWarning("textOffset", "padding")
+
+	def textPadding(self, value):
+		self.padding(value)
+		attribDeprecationWarning("textPadding", "padding")
+
+	def title(self, value):
+		if value:
+			value = _(value)
+		self.guiObject.setTitle(value)
+
+	def transparent(self, value):
+		self.guiObject.setTransparent(1 if parseBoolean("transparent", value) else 0)
+
+	def underline(self, value):
+		self.guiObject.setUnderline(parseBoolean("underline", value))
+
+	def vAlign(self, value):  # This typo catcher definition uses an inconsistent name, use 'verticalAlignment' instead!
+		self.verticalAlignment(value)
+		# attribDeprecationWarning("vAlign", "verticalAlignment")
+
+	def valign(self, value):  # This legacy definition uses an inconsistent name, use 'verticalAlignment' instead!
+		self.verticalAlignment(value)
+		# attribDeprecationWarning("valign", "verticalAlignment")
+
+	def valueFont(self, value):
+		self.guiObject.setValueFont(parseFont(value, self.scaleTuple))
+
+	def verticalAlignment(self, value):
+		self.guiObject.setVAlign(parseVerticalAlignment(value))
+
+	def widgetBorderColor(self, value):
+		self.guiObject.setWidgetBorderColor(parseColor(value, 0x00FFFFFF))
+
+	def widgetBorderWidth(self, value):
+		self.guiObject.setWidgetBorderWidth(self.applyVerticalScale(value))
+
+	def wrap(self, value):
+		self.guiObject.setWrap(parseWrap(value))
+
+	def zPosition(self, value):
+		self.guiObject.setZPosition(parseInteger(value))
+
+
+def applyAllAttributes(guiObject, desktop, attributes, scale=((1, 1), (1, 1))):
+	AttributeParser(guiObject, desktop, scale).applyAll(attributes)
+
+
+def loadSingleSkinData(desktop, screenID, domSkin, pathSkin, scope=SCOPE_GUISKIN):
+	"""Loads skin data like colors, windowstyle etc."""
+	assert domSkin.tag == "skin", "root element in skin must be 'skin'!"
+	for tag in domSkin.findall("output"):
+		scrnID = parseInteger(tag.attrib.get("id", GUI_SKIN_ID), GUI_SKIN_ID)
+		if scrnID == GUI_SKIN_ID:
+			for res in tag.findall("resolution"):
+				xres = parseInteger(res.attrib.get("xres", 720), 720)
+				yres = parseInteger(res.attrib.get("yres", 576), 576)
+				bpp = parseInteger(res.attrib.get("bpp", 32), 32)
+				resolutions[scrnID] = (xres, yres, bpp)
+				if bpp != 32:
+					pass  # Load palette. (Not yet implemented!)
+	for tag in domSkin.findall("include"):
+		filename = tag.attrib.get("filename")
+		try:
+			conditional = not (x := tag.attrib.get("conditional")) or eval(x)
+		except Exception as err:
+			skinError(f"Tag 'include' with 'conditional' attribute '{conditional}' resulted in error '{err}'")
+			conditional = False
+		if filename and conditional:
+			resolved = resolveFilename(scope, filename, path_prefix=pathSkin)
+			if isfile(resolved):
+				loadSkin(resolved, scope=scope, desktop=desktop, screenID=screenID)
+			else:
+				skinError(f"Tag 'include' needs an existing filename, got filename '{filename}' ({resolved})")
+	for tag in domSkin.findall("switchpixmap"):
+		for pixmap in tag.findall("pixmap"):
+			name = pixmap.attrib.get("name")
+			filename = pixmap.attrib.get("filename")
+			resolved = resolveFilename(scope, filename, path_prefix=pathSkin)
+			if name and isfile(resolved):
+				switchPixmap[name] = LoadPixmap(resolved, cached=True)
+			else:
+				skinError(f"Tag 'pixmap' needs a name and existing filename, got name='{name}' and filename='{filename}' ({resolved})")
+	for tag in domSkin.findall("colors"):
+		for color in tag.findall("color"):
+			name = color.attrib.get("name")
+			color = color.attrib.get("value")
+			if name and color:
+				if "," in color:
+					gradients[name] = color
+				else:
+					colors[name] = parseColor(color, 0x00FFFFFF)
+			else:
+				skinError(f"Tag 'color' needs a name and color, got name='{name}' and color='{color}'")
+	for tag in domSkin.findall("fonts"):
+		for font in tag.findall("font"):
+			filename = font.attrib.get("filename", "<NONAME>")
+			name = font.attrib.get("name", "Regular")
+			scale = font.attrib.get("scale")
+			scale = int(scale) if scale and scale.isdigit() else 100
+			isReplacement = parseBoolean("replacement", font.attrib.get("replacement", "false"))
+			render = font.attrib.get("render")
+			render = int(render) if render and render.isdigit() else 0
+			resolved = filename if (filename.startswith("/") and isfile(filename)) else resolveFilename(SCOPE_FONTS, filename, path_prefix=pathSkin)
+			if isfile(resolved) and name:
+				addFont(resolved, name, scale, isReplacement, render)
+				# Log provided by C++ addFont code.
+				# print(f"[Skin] DEBUG: Font filename='{filename}', path='{resolved}', name='{name}', scale={scale}, isReplacement={isReplacement}, render={render}.")
+			else:
+				skinError(f"Tag 'font' needs an existing filename and name, got filename='{filename}' ({resolved}) and name='{name}'")
+		fallbackFont = resolveFilename(SCOPE_FONTS, config.skin.FallbackFont.value, path_prefix=pathSkin)
+		if isfile(fallbackFont):
+			addFont(fallbackFont, "Fallback", 100, -1, 0)
+		for alias in tag.findall("alias"):
+			name = alias.attrib.get("name")
+			font = alias.attrib.get("font")
+			size = parseInteger(alias.attrib.get("size", 20), 20)
+			height = parseInteger(alias.attrib.get("height", 25), 25)  # To be calculated some day.
+			width = parseInteger(alias.attrib.get("width", 18), 18)  # To be calculated some day.
+			if name and font and size:
+				fonts[name] = (font, size, height, width)
+				# print(f"[Skin] Add font alias: name='{name}', font='{font}', size={size}, height={height}, width={width}.")
+			else:
+				skinError(f"Tag 'alias' needs a name, font and size, got name='{name}', font'{font}' and size='{size}'")
+	for tag in domSkin.findall("parameters"):
+		for parameter in tag.findall("parameter"):
+			name = parameter.attrib.get("name")
+			value = parameter.attrib.get("value")
+			if name and value:
+				parameters[name] = list(map(parseParameter, [x.strip() for x in value.split(",")])) if "," in value else parseParameter(value)
+			else:
+				skinError(f"Tag 'parameter' needs a name and value, got name='{name}' and size='{value}'")
+	for tag in domSkin.findall("screens"):
+		for screen in tag.findall("screen"):
+			image = screen.attrib.get("image")
+			key = screen.attrib.get("key", "")
+			keys = screen.attrib.get("keys", "")
+			if image is not None and (key or keys):
+				keys = [x.strip() for x in keys.split(",")] if keys else [key]
+				for key in keys:
+					screens[key] = image
+					# print(f"[Skin] DEBUG: Screen key='{key}', image='{image}'.")
+			else:
+				skinError(f"Tag 'screen' needs key or keys and image, got key='{key}' keys='{keys}' and image='{image}'")
+	for tag in domSkin.findall("menus"):
+		for menu in tag.findall("menu"):
+			image = menu.attrib.get("image")
+			key = menu.attrib.get("key", "")
+			keys = menu.attrib.get("keys", "")
+			if image is not None and (key or keys):
+				keys = [x.strip() for x in keys.split(",")] if keys else [key]
+				for key in keys:
+					menus[key] = image
+					# print(f"[Skin] DEBUG: Menu key='{key}', image='{image}'.")
+			else:
+				skinError(f"Tag 'menu' needs key or keys and image, got key='{key}' keys='{keys}' and image='{image}'")
+	for tag in domSkin.findall("setups"):
+		for setup in tag.findall("setup"):
+			image = setup.attrib.get("image")
+			key = setup.attrib.get("key", "")
+			keys = setup.attrib.get("keys", "")
+			if image is not None and (key or keys):
+				keys = [x.strip() for x in keys.split(",")] if keys else [key]
+				for key in keys:
+					setups[key] = image
+					# print(f"[Skin] DEBUG: Setup key='{key}', image='{image}'.")
+			else:
+				skinError(f"Tag 'setup' needs key or keys and image, got key='{key}' keys='{keys}' and image='{image}'")
+	for tag in domSkin.findall("constant-widgets"):
+		for constant_widget in tag.findall("constant-widget"):
+			name = constant_widget.attrib.get("name")
+			if name:
+				constantWidgets[name] = constant_widget
+	for tag in domSkin.findall("layouts"):
+		for layout in tag.findall("layout"):
+			name = layout.attrib.get("name")
+			if name:
+				layouts[name] = layout
+	for layout in domSkin.findall("layout"):
+		name = layout.attrib.get("name")
+		if name:
+			layouts[name] = layout
+	for tag in domSkin.findall("variables"):
+		for parameter in tag.findall("variable"):
+			name = parameter.attrib.get("name")
+			value = parameter.attrib.get("value")
+			xValue, yValue = value.split(",")
+			if value and name:
+				variables[name] = f"{str(xValue)},{str(yValue)}"
+	for tag in domSkin.findall("subtitles"):
+		for substyle in tag.findall("sub"):
+			face = eSubtitleWidget.__dict__[substyle.attrib.get("name")]
+			font = parseFont(substyle.attrib.get("font"), scale=((1, 1), (1, 1)))
+			foregroundColor = substyle.attrib.get("foregroundColor")
+			if foregroundColor:
+				haveColor = 1
+				foregroundColor = parseColor(foregroundColor, 0x00FFFFFF)
+			else:
+				haveColor = 0
+				foregroundColor = gRGB(0x00FFFFFF)
+			borderColor = parseColor(substyle.attrib.get("borderColor", substyle.attrib.get("shadowColor")), 0x00000000)
+			borderWidth = parseInteger(substyle.attrib.get("borderWidth", 3), 3)  # Default: Use a subtitle border.
+			subtitleFonts[substyle.attrib.get("name")] = {
+				"font": substyle.attrib.get("font"),
+				"haveColor": haveColor,
+				"foregroundColor": foregroundColor,
+				"borderColor": borderColor,
+				"borderWidth": borderWidth
+			}
+			eSubtitleWidget.setFontStyle(face, font, haveColor, foregroundColor, borderColor, borderWidth)
+	colorNameConversions = {
+		"LabelForeground": "Foreground",
+		"ListboxMarkedBackground": "ListboxBackgroundMarked",
+		"ListboxMarkedForeground": "ListboxForegroundMarked",
+		"ListboxMarkedAndSelectedBackground": "ListboxBackgroundMarkedSelected",
+		"ListboxMarkedAndSelectedForeground": "ListboxForegroundMarkedSelected",
+		"ListboxSelectedBackground": "ListboxBackgroundSelected",
+		"ListboxSelectedForeground": "ListboxForegroundSelected"
+	}
+	scrollbarModes = {
+		eListbox.showOnDemand: "showOnDemand",
+		eListbox.showAlways: "showAlways",
+		eListbox.showNever: "showNever",
+		eListbox.showLeftOnDemand: "showLeftOnDemand",
+		eListbox.showLeftAlways: "showLeftAlways"
+	}
+	scrollbarScrolls = {
+		0: "byPage",
+		1: "byLine",
+		2: "byCenter"
+	}
+	for tag in domSkin.findall("windowstyle"):
+		style = eWindowStyleSkinned()
+		for borderset in tag.findall("borderset"):
+			bsName = str(borderset.attrib.get("name"))
+			for pixmap in borderset.findall("pixmap"):
+				bpName = pixmap.attrib.get("pos")
+				filename = pixmap.attrib.get("filename")
+				if filename and bpName:
+					png = parsePixmap(resolveFilename(scope, filename, path_prefix=pathSkin), desktop)
+					try:
+						style.setPixmap(eWindowStyleSkinned.__dict__[bsName], eWindowStyleSkinned.__dict__[bpName], png)
+					except Exception as err:
+						skinError(f"Unknown style borderset name '{bpName}' ({err})")
+			for borderColor in borderset.findall("color"):  # A solid color border wins over a pixmap at the same position.
+				bpName = borderColor.attrib.get("pos")
+				thickness = parseInteger(borderColor.attrib.get("thickness", "0"))
+				if not bpName or thickness <= 0:
+					continue
+				colorValue = borderColor.attrib.get("color", "").strip()
+				if not colorValue or (colorValue not in colors and not fullmatch(r"#(?:[0-9a-fA-F]{2})?[0-9a-fA-F]{6}", colorValue)):
+					skinError(f"Invalid border color '{colorValue}' for '{bpName}', keeping the existing border")
+					continue
+				try:
+					style.setBorderColor(eWindowStyleSkinned.__dict__[bsName], eWindowStyleSkinned.__dict__[bpName], parseColor(colorValue), thickness)
+				except Exception as err:
+					skinError(f"Unknown style borderset name '{bpName}' ({err})")
+		for color in tag.findall("color"):
+			name = color.attrib.get("name")
+			name = colorNameConversions.get(name, name)
+			color = parseColor(color.attrib.get("color"), 0x00FFFFFF)
+			if not isinstance(color, str):
+				try:
+					style.setColor(eWindowStyleSkinned.__dict__[f"col{name}"], color)
+				except Exception as err:
+					skinError(f"Unknown style color name '{name}' ({err})")
+		for configList in tag.findall("configList"):
+			if "readOnlyColor" in configList.attrib:  # This is a global setting, not per window style.  The last loaded skin that sets it wins.
+				color = parseColor(configList.attrib.get("readOnlyColor"), 0x007F7F7F)
+				setReadOnlyColor(rf"\c{color.argb():08X}")
+			if "entryFont" in configList.attrib:
+				style.setEntryFont(parseFont(configList.attrib.get("entryFont", "Regular;20"), ((1, 1), (1, 1))))
+			if "valueFont" in configList.attrib:
+				style.setValueFont(parseFont(configList.attrib.get("valueFont", "Regular;18"), ((1, 1), (1, 1))))
+			if "headerFont" in configList.attrib:
+				style.setHeaderFont(parseFont(configList.attrib.get("headerFont", "Regular;20"), ((1, 1), (1, 1))))
+			if "entryFontScale" in configList.attrib:
+				value = configList.attrib.get("entryFontScale")
+				if value:
+					scaleType, size = parseFontScale(value, ((1, 1), (1, 1)))
+					if size and scaleType:
+						style.guiObject.setFontScale(scaleType, size)
+			style.setValue(eWindowStyleSkinned.valueEntryLeftOffset, parseInteger(configList.attrib.get("entryLeftOffset", "15")))
+			style.setValue(eWindowStyleSkinned.valueHeaderLeftOffset, parseInteger(configList.attrib.get("headerLeftOffset", "15")))
+			style.setValue(eWindowStyleSkinned.valueIndentSize, parseInteger(configList.attrib.get("indentSize", "20")))
+		for label in tag.findall("label"):
+			style.setLabelFont(parseFont(label.attrib.get("font", "Regular;20"), ((1, 1), (1, 1))))
+		for listBox in tag.findall("listbox"):
+			enableWrapAround = parseBoolean("enablewraparound", listBox.attrib.get("enableWrapAround", "True" if eListbox.DefaultWrapAround else "False"))
+			style.setListboxFont(parseFont(listBox.attrib.get("font", "Regular;20"), ((1, 1), (1, 1))))
+			scrollbarBorderWidth = parseInteger(listBox.attrib.get("scrollbarBorderWidth", eListbox.DefaultScrollBarBorderWidth), eListbox.DefaultScrollBarBorderWidth)
+			horizontalAlignment = listBox.attrib.get("horizontalAlignment")
+			if horizontalAlignment:
+				horizontalAlignment = parseHorizontalAlignment(horizontalAlignment)
+				eListbox.setDefaultHorizontalAlignment(horizontalAlignment)
+			verticalAlignment = listBox.attrib.get("verticalAlignment")
+			if verticalAlignment:
+				verticalAlignment = parseVerticalAlignment(verticalAlignment)
+				eListbox.setDefaultVerticalAlignment(verticalAlignment)
+			if "scrollbarBorderWidth" not in scrollLabelStyle:
+				scrollLabelStyle["scrollbarBorderWidth"] = scrollbarBorderWidth
+			scrollbarMode = parseScrollbarMode(listBox.attrib.get("scrollbarMode", scrollbarModes[eListbox.DefaultScrollBarMode]))
+			if "scrollbarMode" not in scrollLabelStyle and scrollbarMode != eListbox.showNever:
+				scrollLabelStyle["scrollbarMode"] = scrollbarMode
+			scrollbarOffset = parseInteger(listBox.attrib.get("scrollbarOffset", eListbox.DefaultScrollBarOffset), eListbox.DefaultScrollBarOffset)
+			if "scrollbarOffset" not in scrollLabelStyle:
+				scrollLabelStyle["scrollbarOffset"] = scrollbarOffset
+			scrollbarScroll = parseScrollbarScroll(listBox.attrib.get("scrollbarScroll", scrollbarScrolls[eListbox.DefaultScrollBarScroll]))
+			if "scrollbarScroll" not in scrollLabelStyle:
+				scrollLabelStyle["scrollbarScroll"] = scrollbarScroll
+			scrollbarWidth = parseInteger(listBox.attrib.get("scrollbarWidth", eListbox.DefaultScrollBarWidth), eListbox.DefaultScrollBarWidth)
+			if "scrollbarWidth" not in scrollLabelStyle:
+				scrollLabelStyle["scrollbarWidth"] = scrollbarWidth
+			scrollbarRadius = parseRadius(listBox.attrib.get("scrollbarRadius", "0"))
+			if "scrollbarRadius" not in scrollLabelStyle:
+				scrollLabelStyle["scrollbarRadius"] = scrollbarRadius
+			eListbox.setDefaultScrollbarStyle(scrollbarWidth, scrollbarOffset, scrollbarBorderWidth, scrollbarScroll, scrollbarMode, enableWrapAround)
+			eListbox.setDefaultScrollbarRadius(*scrollbarRadius)
+		for scrollLabel in tag.findall("scrolllabel"):
+			scrollLabelStyle["scrollbarBorderWidth"] = parseInteger(scrollLabel.attrib.get("scrollbarBorderWidth", eListbox.DefaultScrollBarBorderWidth), eListbox.DefaultScrollBarBorderWidth)
+			scrollLabelStyle["scrollbarMode"] = parseScrollbarMode(scrollLabel.attrib.get("scrollbarMode", scrollbarModes[eListbox.showOnDemand]))
+			scrollLabelStyle["scrollbarOffset"] = parseInteger(scrollLabel.attrib.get("scrollbarOffset", eListbox.DefaultScrollBarOffset), eListbox.DefaultScrollBarOffset)
+			scrollLabelStyle["scrollbarScroll"] = parseScrollbarScroll(scrollLabel.attrib.get("scrollbarScroll", scrollbarScrolls[eListbox.DefaultScrollBarScroll]))
+			scrollLabelStyle["scrollbarWidth"] = parseInteger(scrollLabel.attrib.get("scrollbarWidth", eListbox.DefaultScrollBarWidth), eListbox.DefaultScrollBarWidth)
+			scrollLabelStyle["scrollbarRadius"] = parseRadius(scrollLabel.attrib.get("scrollbarRadius", "0"))
+		for slider in tag.findall("slider"):
+			borderWidth = parseInteger(slider.attrib.get("borderWidth", eSlider.DefaultBorderWidth), eSlider.DefaultBorderWidth)
+			eSlider.setDefaultBorderWidth(borderWidth)
+		for stringList in tag.findall("stringList"):
+			eListbox.setDefaultPadding(eRect(*parsePadding("textPadding", stringList.attrib.get("textPadding", "0,0,0,0"))))
+		for title in tag.findall("title"):
+			style.setTitleFont(parseFont(title.attrib.get("font", "Regular;20"), ((1, 1), (1, 1))))
+			style.setTitleOffset(parseSize(title.attrib.get("offset", "20,5"), ((1, 1), (1, 1))))
+		instance = eWindowStyleManager.getInstance()
+		instance.setStyle(parseInteger(tag.attrib.get("id", GUI_SKIN_ID), GUI_SKIN_ID), style)
+	for tag in domSkin.findall("margin"):
+		rectange = eRect(0, 0, 0, 0)
+		value = tag.attrib.get("left")
+		if value:
+			rectange.setLeft(parseInteger(value))
+		value = tag.attrib.get("top")
+		if value:
+			rectange.setTop(parseInteger(value))
+		value = tag.attrib.get("right")
+		if value:
+			rectange.setRight(parseInteger(value))
+		value = tag.attrib.get("bottom")
+		if value:
+			rectange.setBottom(parseInteger(value))
+		# The "desktop" parameter is hard-coded to the GUI screen, so we must ask
+		# for the one that this actually applies to.
+		getDesktop(parseInteger(tag.attrib.get("id", GUI_SKIN_ID))).setMargins(rectange)
+
+
+def reloadWindowStyles():
+	for screenID in windowStyles:
+		loadSingleSkinData(*windowStyles[screenID])
+
+
+class additionalWidget:
+	def __init__(self):
+		self.children = []
+
+
+class ComponentTemplates:
+	def __init__(self):
+		self.changedTimes = {}
+		self.templates = {}
+		BoxInfo.setMutableItem("CanRefreshTemplates", False)
+
+	def add(self, template, fileName):
+		if fileName and fileName not in self.changedTimes:
+			BoxInfo.setMutableItem("CanRefreshTemplates", True)
+			try:
+				self.changedTimes[fileName] = getmtime(fileName)
+			except OSError:
+				self.changedTimes[fileName] = None
+		component = template.get("component")
+		name = template.get("name")
+		if component and name:
+			if component in self.templates:
+				self.templates[component][name] = template
+			else:
+				self.templates[component] = {name: template}
+
+	def clear(self):
+		self.templates = {}
+		self.changedTimes = {}
+		BoxInfo.setMutableItem("CanRefreshTemplates", False)
+
+	def get(self, component, name):
+		return self.templates.get(component, {}).get(name)
+
+	def names(self, component):
+		if component in self.templates:
+			return list(self.templates[component].keys())
+		return None
+
+	def isChanged(self):
+		for fileName in self.changedTimes:
+			if getmtime(fileName) != self.changedTimes[fileName]:
+				return True
+		return False
+
+
+componentTemplates = ComponentTemplates()
+
+
+# Class that makes a tuple look like something else. Some plugins just assume
+# that size is a string and try to parse it. This class makes that work.
+#
+class SizeTuple(tuple):
+	def __str__(self):
+		return "%s,%s" % self
+
+	def split(self, *args):
+		return str(self[0]), str(self[1])
+
+	def strip(self, *args):
+		return "%s,%s" % self
+
+
+class SkinContext:
+	def __init__(self, parent=None, pos=None, size=None, font=None):
+		self.spacing = 0
+		if parent:
+			if pos is None:
+				self.x = None
+				self.y = None
+				self.w = None
+				self.h = None
+				self.scale = ((1, 1), (1, 1))
+			else:
+				pos, size = parent.parse(pos, size, font)
+				self.x, self.y = pos
+				self.w, self.h = size
+				self.scale = parent.scale
+		else:
+			self.x = None
+			self.y = None
+			self.w = None
+			self.h = None
+			self.scale = ((1, 1), (1, 1))
+		# print(f"[Skin] SkinContext DEBUG: parent={parent}, pos={pos}, size={size}, x={self.x}, y={self.y}, w={self.w}, h={self.h}, scale={self.scale}.")
+
+	def __str__(self):
+		return f"Context ({self.x},{self.y})+({self.w},{self.h})"
+
+	def parse(self, pos, size, font):
+		if size in variables:
+			size = variables[size]
+		if pos == "fill":
+			pos = (self.x, self.y)
+			size = (self.w, self.h)
+			self.w = 0
+			self.h = 0
+		else:
+			(width, height) = size.split(",")
+			width = parseCoordinate(width, self.w, 0, font, self.scale[0])
+			height = parseCoordinate(height, self.h, 0, font, self.scale[1])
+			match pos:
+				case "bottom":
+					pos = (self.x, self.y + self.h - height)
+					size = (self.w, height)
+					self.h -= height
+				case "top":
+					pos = (self.x, self.y)
+					size = (self.w, height)
+					self.h -= height
+					self.y += height
+				case "left":
+					pos = (self.x, self.y)
+					size = (width, self.h)
+					self.x += width
+					self.w -= width
+				case "right":
+					pos = (self.x + self.w - width, self.y)
+					size = (width, self.h)
+					self.w -= width
+				case _:
+					if pos in variables:
+						pos = variables[pos]
+					size = (width, height)
+					pos = pos.split(",")
+					pos = (self.x + parseCoordinate(pos[0], self.w, size[0], font, self.scale[0]), self.y + parseCoordinate(pos[1], self.h, size[1], font, self.scale[1]))
+		# print(f"[Skin] SkinContext DEBUG: Scale={self.scale}, Pos={SizeTuple(pos)}, Size={SizeTuple(size)}.")
+		return (SizeTuple(pos), SizeTuple(size))
+
+
+# A context that stacks things instead of aligning them.
+#
+class SkinContextStack(SkinContext):
+	def parse(self, pos, size, font):
+		if size in variables:
+			size = variables[size]
+		if pos == "fill":
+			pos = (self.x, self.y)
+			size = (self.w, self.h)
+		else:
+			(width, height) = size.split(",")
+			width = parseCoordinate(width, self.w, 0, font, self.scale[0])
+			height = parseCoordinate(height, self.h, 0, font, self.scale[1])
+			match pos:
+				case "bottom":
+					pos = (self.x, self.y + self.h - height)
+					size = (self.w, height)
+				case "top":
+					pos = (self.x, self.y)
+					size = (self.w, height)
+				case "left":
+					pos = (self.x, self.y)
+					size = (width, self.h)
+				case "right":
+					pos = (self.x + self.w - width, self.y)
+					size = (width, self.h)
+				case _:
+					if pos in variables:
+						pos = variables[pos]
+					size = (width, height)
+					pos = pos.split(",")
+					pos = (self.x + parseCoordinate(pos[0], self.w, size[0], font, self.scale[0]), self.y + parseCoordinate(pos[1], self.h, size[1], font, self.scale[1]))
+		# print(f"[Skin] SkinContextStack DEBUG: Scale={self.scale}, Pos={SizeTuple(pos)}, Size={SizeTuple(size)}.")
+		return (SizeTuple(pos), SizeTuple(size))
+
+
+class SkinContextVertical(SkinContext):
+	def __init__(self, parent=None, pos=None, size=None, font=None):
+		super().__init__(parent, pos, size, font)
+		self.by = self.h + self.y
+		self.bh = self.h
+		self.bottomCount = 0
+
+	def parse(self, pos, size, font):
+		if size in variables:
+			size = variables[size]
+		if pos == "fill":
+			pos = (self.x, self.y)
+			size = (self.w, self.h)
+			self.w = 0
+			self.h = 0
+		else:
+			(width, height) = size.split(",")
+			width = parseCoordinate(width, self.w, 0, font, self.scale[0])
+			height = parseCoordinate(height, self.h, 0, font, self.scale[1])
+			left = self.x
+			positions = pos.split(",")
+			if len(positions) == 2 and positions[1] in ("top", "bottom") and positions[0].isdigit():
+				left += int(int(positions[0]) * self.scale[0][0] / self.scale[0][1])
+				pos = positions[1]
+			match pos:
+				case "bottom":
+					if self.bottomCount:
+						self.by -= self.spacing
+					self.bottomCount += 1
+					self.by = self.by - height
+					pos = (left, self.by)
+					size = (width, height)
+					self.h -= (height + self.spacing)
+				case "top":
+					pos = (left, self.y)
+					size = (width, height)
+					self.h -= (height + self.spacing)
+					self.y += (height + self.spacing)
+				case "center":
+					originY = self.by - self.bh
+					pos = (left, originY + (self.bh - height) / 2)
+					size = (width, height)
+				case _:
+					if pos in variables:
+						pos = variables[pos]
+					size = (width, height)
+					pos = pos.split(",")
+					pos = (self.x + parseCoordinate(pos[0], self.w, size[0], font, self.scale[0]), self.y + parseCoordinate(pos[1], self.h, size[1], font, self.scale[1]))
+					self.h -= (height + self.spacing)
+					self.y += (height + self.spacing)
+		# print(f"[Skin] SkinContextVertical DEBUG: Scale={self.scale}, Pos={SizeTuple(pos)}, Size={SizeTuple(size)}.")
+		return (SizeTuple(pos), SizeTuple(size))
+
+
+class SkinContextHorizontal(SkinContext):
+	def __init__(self, parent=None, pos=None, size=None, font=None):
+		super().__init__(parent, pos, size, font)
+		self.rx = self.w + self.x
+		self.rw = self.w
+		self.rightCount = 0
+
+	def parse(self, pos, size, font):
+		if size in variables:
+			size = variables[size]
+		if pos == "fill":
+			pos = (self.x, self.y)
+			size = (self.w, self.h)
+			self.w = 0
+			self.h = 0
+		else:
+			(width, height) = size.split(",")
+			width = parseCoordinate(width, self.w, 0, font, self.scale[0])
+			height = parseCoordinate(height, self.h, 0, font, self.scale[1])
+			top = self.y
+			positions = pos.split(",")
+			if len(positions) == 2 and positions[0] in ("left", "right") and positions[1].isdigit():
+				top += int(int(positions[1]) * self.scale[0][0] / self.scale[0][1])
+				pos = positions[0]
+			match pos:
+				case "left":
+					pos = (self.x, top)
+					size = (width, height)
+					self.x += (width + self.spacing)
+					self.w -= (width + self.spacing)
+				case "right":
+					if self.rightCount:
+						self.rx -= self.spacing
+					self.rightCount += 1
+					self.rx -= width
+					pos = (self.rx, top)
+					size = (width, height)
+					self.w -= (width + self.spacing)
+				case "center":
+					originX = self.rx - self.rw
+					pos = (originX + (self.rw - width) / 2, top)
+					size = (width, height)
+				case _:
+					if pos in variables:
+						pos = variables[pos]
+					size = (width, height)
+					pos = pos.split(",")
+					pos = (self.x + parseCoordinate(pos[0], self.w, size[0], font, self.scale[0]), self.y + parseCoordinate(pos[1], self.h, size[1], font, self.scale[1]))
+					self.w -= (width + self.spacing)
+					self.x += (width + self.spacing)
+		# print(f"[Skin] SkinContextHorizontal DEBUG: Scale={self.scale}, Pos={SizeTuple(pos)}, Size={SizeTuple(size)}.")
+		return (SizeTuple(pos), SizeTuple(size))
+
+
+class TemplateParser:
+	def __init__(self, debug=False):
+		self.debug = debug
+		self.processors = {
+			None: self.processNone,
+			"text": self.collectAttributes,
+			"pixmap": self.collectAttributes,
+			"progress": self.collectAttributes,
+			"rectangle": self.collectAttributes,
+			"panel": self.processPanel
+		}
+
+	def resolveColor(self, color):
+		if isinstance(color, str):
+			try:
+				if color and color[0] in ("=", "+") and color[1:].isdigit():  # Index color for MultiContent.
+					return 0xff000000 | int(color[1:])
+				if color and color[0] == "+":  # Named index color for MultiContent, resolved later via indexNames.
+					return color
+				value = parseColor(color).argb()
+				return value - 0x1000000 if value >> 24 == 0xff else value  # Prevent index color
+			except Exception as err:
+				print(f"[MultiContent] Error: Resolve color '{str(err)}'!")
+			return None
+		return color
+
+	def resolvePixmap(self, pixmap):
+		if isinstance(pixmap, str):
+			try:
+				return LoadPixmap(resolveFilename(SCOPE_GUISKIN, pixmap))
+			except Exception as err:
+				print(f"[MultiContent] Error: Invalid image extension!  ({str(err)})")
+			return None
+		return pixmap
+
+	def readTemplate(self, templateName):  # Override in child class.
+		pass
+
+	def getGradient(self, foregroundGradient, foregroundGradientSelected):
+		gradientStart = None
+		gradientMid = None
+		gradientEnd = None
+		gradientStartSelected = None
+		gradientMidSelected = None
+		gradientEndSelected = None
+		direction = 0
+		alphaBlend = 0
+		if foregroundGradient:
+			gradientData = parseGradient(foregroundGradient)
+			gradientStart = gradientData[0].argb()
+			gradientMid = gradientData[1].argb()
+			gradientEnd = gradientData[2].argb()
+			direction = gradientData[3]
+			alphaBlend = gradientData[4]
+		if foregroundGradientSelected:
+			gradientData = parseGradient(foregroundGradientSelected)
+			gradientStartSelected = gradientData[0].argb()
+			gradientMidSelected = gradientData[1].argb()
+			gradientEndSelected = gradientData[2].argb()
+			direction = gradientData[3]
+			alphaBlend = gradientData[4]
+		return direction, alphaBlend, gradientStart, gradientEnd, gradientMid, gradientStartSelected, gradientEndSelected, gradientMidSelected
+
+	def collectColors(self, attributes, widgetColors=None):
+		if widgetColors is None:
+			widgetColors = ()
+		for color in ("backgroundColor", "backgroundColorMarked", "backgroundColorMarkedAndSelected", "backgroundColorSelected", "borderColor", "borderColorSelected", "foregroundColor", "foregroundColorMarked", "foregroundColorMarkedAndSelected", "foregroundColorSelected") + widgetColors:
+			translatedColor = self.resolveColor(attributes.get(color))
+			if translatedColor is not None:
+				attributes[color] = translatedColor
+		return attributes
+
+	def collectAttributes(self, node, context, ignore=(), excludeItemIndexes=None, includeItemIndexes=None):
+		horizontalAlignments = {
+			# "bidi": 0,  # RT_HALIGN_BIDI,
+			"left": 1,  # RT_HALIGN_LEFT,
+			"center": 4,  # RT_HALIGN_CENTER,
+			"right": 2,  # RT_HALIGN_RIGHT,
+			"block": 8  # RT_HALIGN_BLOCK
+		}
+		verticalAlignments = {
+			"top": 0,  # RT_VALIGN_TOP,
+			"center": 16,  # RT_VALIGN_CENTER,
+			"middle": 16,  # RT_VALIGN_CENTER,
+			"bottom": 32  # RT_VALIGN_BOTTOM
+		}
+		wraps = {
+			"noWrap": 0,
+			"off": 0,
+			"0": 0,
+			"wrap": 64,  # RT_WRAP,
+			"on": 64,  # RT_WRAP,
+			"1": 64,  # RT_WRAP,
+			"ellipsis": 128  # RT_ELLIPSIS
+		}
+		pixmapTypes = {
+			"blend": eListboxPythonMultiContent.TYPE_PIXMAP_ALPHABLEND,
+			"test": eListboxPythonMultiContent.TYPE_PIXMAP_ALPHATEST
+		}
+		pos = None
+		size = None
+		skinAttributes = []
+		itemIndex = ""
+		conditional = None
+		for attrib, value in node.items():  # Walk all attributes.
+			if attrib not in ignore:
+				match attrib:
+					case "conditional":
+						conditional = value
+					case "position":
+						pos = value
+					case "size":
+						size = value
+					case "index":
+						itemIndex = value
+						skinAttributes.append((attrib, value))
+					case _:
+						skinAttributes.append((attrib, value))
+		if conditional is not None:
+			try:
+				if not eval(conditional):
+					return []
+			except Exception as err:
+				skinError(f"collectAttributes 'conditional' '{conditional}' resulted in error '{err}'")
+				return []
+		if itemIndex and includeItemIndexes and itemIndex not in includeItemIndexes:
+			return []
+		if itemIndex and excludeItemIndexes and itemIndex in excludeItemIndexes:
+			return []
+		if pos == "fill":
+			pos = "0,0"
+			size = f"{context.w},{context.h}"
+		if pos is not None:
+			pos, size = context.parse(pos, size, None)
+			skinAttributes.append(("position", pos))
+		if size is not None:
+			skinAttributes.append(("size", size))
+		attributes = {"type": node.tag}
+		for attrib, value in skinAttributes:
+			attributes[attrib] = value
+		flags = 0
+		if attributes["type"] == "text":
+			attributesFlags = attributes.get("flags", "")
+			for attributesflag in attributesFlags.split(","):
+				match attributesflag:
+					case "blend":
+						flags += 256  # RT_BLEND
+					case "underline":
+						flags += 512  # RT_UNDERLINE
+					case "scroll":
+						flags += 1024  # RT_SCROLL
+		attributes["_flags"] = horizontalAlignments.get(attributes.get("horizontalAlignment"), 1) + verticalAlignments.get(attributes.get("verticalAlignment"), 0) + wraps.get(attributes.get("wrap"), 0) + flags
+		if attributes["type"] == "pixmap":
+			attributes["pixmapType"] = pixmapTypes.get(attributes.get("alpha", ""), eListboxPythonMultiContent.TYPE_PIXMAP)
+			attributes["pixmapFlags"] = parseScale(attributes.get("scale", "off"))
+		if "cornerRadius" in attributes:
+			attributes["_radius"] = parseRadius(attributes.get("cornerRadius"))
+		foregroundGradient = attributes.get("foregroundGradient")
+		foregroundGradientSelected = attributes.get("foregroundGradientSelected", foregroundGradient)
+		if foregroundGradient or foregroundGradientSelected:
+			attributes["_gradient"] = self.getGradient(foregroundGradient, foregroundGradientSelected)
+		attributes = self.collectColors(attributes)
+		return [attributes]
+
+	def processPanel(self, widget, context, excludeItemIndexes=None, includeItemIndexes=None):
+		if self.debug:
+			print(f"[TemplateParser] processPanel DEBUG: Position={widget.attrib.get("position")}, Size={widget.attrib.get("size")}.")
+			print(f"[TemplateParser] processPanel DEBUG: Parent x={context.x}, width={context.w}.")
+		position = widget.attrib.get("position")
+		if position == "fill":
+			position = [0, 0]
+			widget.attrib["position"] = "0,0"
+			widget.attrib["size"] = f"{context.w},{context.h}"
+		elif "left" in position or "right" in position:
+			pos = position.split(",")
+			top = 0
+			if len(pos) == 2 and pos[0] in ("left", "right") and pos[1].isdigit():
+				top = pos[1]
+			position = (context.x, top)
+		elif "top" in position or "bottom" in position:
+			pos = position.split(",")
+			left = 0
+			if len(pos) == 2 and pos[1] in ("top", "bottom") and pos[0].isdigit():
+				left = pos[0]
+			position = (left, context.y)
+		else:
+			position = [int(x.strip()) for x in widget.attrib.get("position").split(",")]
+		layout = widget.attrib.get("layout")
+		classes = {
+			"stack": SkinContextStack,
+			"vertical": SkinContextVertical,
+			"horizontal": SkinContextHorizontal,
+		}
+		contextClass = classes.get(layout, SkinContext)
+		newContext = contextClass(context, widget.attrib.get("position"), widget.attrib.get("size"), widget.attrib.get("font"))
+		newContext.spacing = int(widget.attrib.get("spacing", "0"))
+		if self.debug:
+			print(f"[TemplateParser] processPanel DEBUG: Parent x={newContext.x}, width={newContext.w}.")
+		newContext.x = position[0]
+		newContext.y = position[1]
+		if layout == "horizontal":
+			newContext.w -= newContext.x  # I have no idea why this is needed!
+		if self.debug:
+			print(f"[TemplateParser] processPanel DEBUG: context='{str(newContext)}'.")
+		items = []
+		for element in list(widget):
+			processor = self.processors.get(element.tag, self.processNone)
+			newItems = processor(element, newContext, excludeItemIndexes=excludeItemIndexes, includeItemIndexes=includeItemIndexes)
+			if newItems:
+				items += newItems
+		if layout == "horizontal" and newContext.w > 0:
+			for item in items:
+				if item.get("autoGrow", ""):
+					oldSize = [int(x.strip()) for x in item["size"].split(",")]
+					width = oldSize[0] + newContext.w
+					item["size"] = SizeTuple((width, oldSize[1]))
+					if self.debug:
+						print(f"[TemplateParser] DEBUG: autoGrow context={newContext.w}, oldSize={oldSize}, newsize={item["size"]}.")
+					break
+		if self.debug:
+			print(items)
+		return items
+
+	def processNone(self, widget, context):  # This is a dummy method for the XML template tag parser.
+		pass  # There is nothing to do in this case.
+
+
+class SkinError(Exception):
+	def __init__(self, errorMessage):
+		self.errorMessage = errorMessage
+
+	def __str__(self):
+		return f"[Skin] Error: {self.errorMessage}!"
+
+
+def readSkin(screen, skin, names, desktop):
+	if not isinstance(names, list):
+		names = [names]
+	for name in names:  # Try all skins, first existing one has priority.
+		myScreen, path = domScreens.get(name, (None, None))
+		if myScreen is not None:
+			if screen.mandatoryWidgets is None:
+				screen.mandatoryWidgets = []
+			else:
+				widgets = findWidgets(name)
+			if screen.mandatoryWidgets == [] or all(item in widgets for item in screen.mandatoryWidgets):
+				myName = name  # Use this name for debug output.
+				break
+			else:
+				print(f"[Skin] Warning: Skin screen '{name}' rejected as it does not offer all the mandatory widgets '{"', '".join(screen.mandatoryWidgets)}'!")
+				myScreen = None
+	else:
+		myName = f"<embedded-in-{screen.__class__.__name__}>"
+	if myScreen is None:  # Otherwise try embedded skin.
+		myScreen = getattr(screen, "parsedSkin", None)
+	if myScreen is None and getattr(screen, "skin", None):  # Try uncompiled embedded skin.
+		if isinstance(screen.skin, list):  # This mode of skin scaling is deprecated!
+			print(f"[Skin] Resizable embedded skin template found in '{myName}'.")
+			skin = screen.skin[0] % tuple([int(x * getSkinFactor()) for x in screen.skin[1:]])
+		else:
+			skin = screen.skin
+		print(f"[Skin] Parsing embedded skin '{myName}'.")
+		if isinstance(skin, tuple):
+			for xml in skin:
+				candidate = fromstring(xml)
+				if candidate.tag == "screen":
+					screenID = candidate.attrib.get("id")
+					if (not screenID) or (parseInteger(screenID) == DISPLAY_SKIN_ID):
+						myScreen = candidate
+						break
+			else:
+				print("[Skin] No suitable screen found!")
+		else:
+			myScreen = fromstring(skin)
+		if myScreen is not None:
+			screen.parsedSkin = myScreen
+	if myScreen is None:
+		print("[Skin] No skin to read or screen to display.")
+		myScreen = screen.parsedSkin = fromstring("<screen></screen>")
+	screen.skinAttributes = []
+	skinPath = getattr(screen, "skin_path", path)  # TODO: It may be possible for "path" to be undefined!
+	context = SkinContextStack()
+	bounds = desktop.bounds()
+	context.x = bounds.left()
+	context.y = bounds.top()
+	context.w = bounds.width()
+	context.h = bounds.height()
+	resolution = tuple([parseInteger(x.strip()) for x in myScreen.attrib.get("resolution", f"{context.w},{context.h}").split(",")])
+	context.scale = ((context.w, resolution[0]), (context.h, resolution[1]))
+	del bounds
+	collectAttributes(screen.skinAttributes, myScreen, context, skinPath, ignore=("name",))
+	context = SkinContext(context, myScreen.attrib.get("position"), myScreen.attrib.get("size"))
+	screen.additionalWidgets = []
+	screen.renderer = []
+	screen.stacks = []
+	usedComponents = set()
+	usedSources = set()
+
+	def processConstant(constant_widget, context, target=None):
+		widgetName = constant_widget.attrib.get("name")
+		if widgetName:
+			try:
+				constantWidgetValues = constantWidgets[widgetName]
+			except KeyError:
+				raise SkinError(f"Given constant-widget '{widgetName}' not found in skin")
+		if constantWidgetValues:
+			for value in constantWidgetValues:
+				widgets.append(value)
+				if widgets is not myScreen:
+					myScreen.append(value)
+		try:
+			myScreen.remove(constant_widget)
+		except ValueError:
+			pass
+
+	def processLayouts(layout, context, target=None):
+		widgetName = layout.attrib.get("name")
+		if widgetName:
+			try:
+				constantWidgetValues = layouts[widgetName]
+			except KeyError:
+				raise SkinError(f"Given layout '{widgetName}' not found in skin")
+		if constantWidgetValues:
+			for value in constantWidgetValues:
+				myScreen.append((value))
+		try:
+			myScreen.remove(layout)
+		except ValueError:
+			pass
+
+	def processNone(widget, context, stack=None):  # This is a dummy method for the parser.
+		pass
+
+	stackOrder = 0
+
+	def proccesStackAddition(widget, stack, target):
+		nonlocal stackOrder
+		if stack:
+			target.stackIndex = stack.index
+			target.stackOrder = stackOrder  # Children must be stacked in skin (XML) order.
+			stackOrder += 1
+			pos = widget.attrib.get("position", "")
+			align = eWidget.eStackAlignNone
+			if pos == "fill":  # Takes the space the other children leave over, the stack resizes it at runtime.
+				align = eWidget.eStackAlignFill | (eWidget.eStackAlignLeft if stack.layout == 0 else eWidget.eStackAlignTop)
+			elif stack.layout == 0:  # horizontal
+				if "left" in pos:
+					align = eWidget.eStackAlignLeft
+				elif "right" in pos:
+					align = eWidget.eStackAlignRight
+				elif "center" in pos:
+					align = eWidget.eStackAlignCenter
+			else:
+				if "top" in pos:
+					align = eWidget.eStackAlignTop
+				elif "bottom" in pos:
+					align = eWidget.eStackAlignBottom
+				elif "center" in pos:
+					align = eWidget.eStackAlignCenter
+			target.skinAttributes.append(("align", align))
+		return target
+
+	def processWidget(widget, context, stack=None):
+		# Okay, we either have 1:1-mapped widgets ("old style"), or 1:n-mapped
+		# widgets (source->renderer).
+		widgetName = widget.attrib.get("name")
+		widgetSource = widget.attrib.get("source")
+		widgetConnection = widget.attrib.get("connection")
+		widgetClass = widget.attrib.get("addon")
+		source = None
+		if widgetName is None and widgetSource is None and widgetClass is None:
+			raise SkinError("The widget has no addon, name or source")
+		if widgetName:
+			# print(f"[Skin] DEBUG: Widget name='{widgetName}'.")
+			usedComponents.add(widgetName)
+			try:  # Get corresponding "gui" object.
+				_obj = screen[widgetName]
+				if hasattr(_obj, "connect") and not hasattr(_obj, "GUI_WIDGET"):
+					from Components.Label import Label
+					_lbl = Label(str(_obj.getText() or ""))
+					_obj.connect(_lbl)
+					screen[widgetName] = _lbl
+				attributes = screen[widgetName].skinAttributes = []
+			except Exception:
+				print(f"[Skin] Warning: Component '{widgetName}' not found in screen '{name}'")
+				return
+			# assert screen[widgetName] is not Source
+			collectAttributes(attributes, widget, context, skinPath, ignore=("name",))
+			screen[widgetName] = proccesStackAddition(widget, stack, screen[widgetName])
+		elif widgetSource:
+			# print(f"[Skin] DEBUG: Widget source='{widgetSource}'.")
+			usedSources.add(widgetSource)
+			while True:  # Get corresponding source until we found a non-obsolete source.
+				# Parse our current "widgetSource", which might specify a "related screen" before the dot,
+				# for example to reference a parent, global or session-global screen.
+				scr = screen
+				path = widgetSource.split(".")  # Resolve all path components.
+				while len(path) > 1:
+					scr = screen.getRelatedScreen(path[0])
+					if scr is None:
+						raise SkinError(f"Specified related screen '{widgetSource}' was not found in screen '{myName}'")
+					path = path[1:]
+				source = scr.get(path[0]) if hasattr(scr, "get") else getattr(scr, path[0], None)
+				if source is None:
+					return
+				if isinstance(source, ObsoleteSource):
+					# If we found an "obsolete source", issue warning, and resolve the real source.
+					print(f"[Skin] WARNING: SKIN '{myName}' USES OBSOLETE SOURCE '{widgetSource}', USE '{source.newSource}' INSTEAD!")
+					print(f"[Skin] OBSOLETE SOURCE WILL BE REMOVED {source.removalDate}, PLEASE UPDATE!")
+					if source.description:
+						print(f"[Skin] Source description: '{source.description}'.")
+					widgetSource = source.newSource
+				else:
+					break  # Otherwise, use the source.
+			if source is None:
+				print(f"[Skin] Warning: Skipping missing DreamOS source '{widgetSource}' in '{myName}'"); return
+			widgetRenderer = widget.attrib.get("render")
+			if not widgetRenderer:
+				if widgetSource:
+					raise SkinError(f"For source '{widgetSource}' a renderer must be defined with a 'render=' attribute")
+				elif widgetConnection:
+					raise SkinError(f"For connection '{widgetConnection}' a renderer must be defined with a 'render=' attribute")
+			# Support both <templates><template .../></templates> and bare <template .../>.
+			widgetTemplates = widget.find("templates")
+			if widgetTemplates is None and widget.find("template") is not None:
+				widgetTemplates = widget  # Shorthand, widget itself contains <template> children directly.
+			if widgetTemplates is not None:
+				try:
+					converterClass = my_import(".".join(("Components", "Converter", "XmlMultiContent"))).__dict__.get("XmlMultiContent")
+				except ImportError:
+					raise SkinError("Converter XmlMultiContent not found")
+				connection = None
+				for element in source.downstream_elements:
+					if isinstance(element, converterClass):  # and element.converter_arguments == "widgetTemplates":
+						connection = element
+				if connection is None:
+					itemHeight = int(widget.attrib.get("itemHeight", 0))
+					itemWidth = int(widget.attrib.get("itemWidth", 0))
+					if not itemWidth or not itemHeight:
+						savedState = (context.x, context.y, context.w, context.h)
+						try:
+							_, widgetSize = context.parse(widget.attrib.get("position"), widget.attrib.get("size"), None)
+						finally:
+							context.x, context.y, context.w, context.h = savedState
+						itemWidth = itemWidth or widgetSize[0]
+						itemHeight = itemHeight or widgetSize[1]
+					args = {
+						"scale": context.scale,
+						"dom": widgetTemplates,
+						"itemHeight": itemHeight,
+						"itemWidth": itemWidth
+					}
+					connection = converterClass(args)
+					try:
+						connection.connect(source)
+					except Exception as err:
+						print(f"[Skin] Warning: Ignoring source in {myName}: {err}")
+				source = connection
+			for converter in widget.findall("convert"):
+				converterType = converter.get("type")
+				assert converterType, "[Skin] The 'convert' tag needs a 'type' attribute!"
+				# print(f"[Skin] DEBUG: Converter='{converterType}'.")
+				try:
+					parms = converter.text.strip()
+				except Exception:
+					parms = ""
+				# print(f"[Skin] DEBUG: Params='{parms}'.")
+				try:
+					converterClass = my_import(".".join(("Components", "Converter", converterType))).__dict__.get(converterType)
+				except ImportError:
+					raise SkinError(f"Converter '{converterType}' not found")
+				connection = None
+				for element in source.downstream_elements:
+					if isinstance(element, converterClass) and element.converter_arguments == parms:
+						connection = element
+				if connection is None:
+					try:
+						connection = converterClass(parms)
+					except Exception as err:
+						raise SkinError(f"Converter '{converterType}' failed for argument '{parms}': {err}")
+					connection.connect(source)
+				source = connection
+			_rparts = [x.strip() for x in widgetRenderer.split(",")]
+			_rname, _rargs = _rparts[0], _rparts[1:]
+			try:
+				rendererClass = my_import(".".join(("Components", "Renderer", _rname))).__dict__.get(_rname)
+			except ImportError:
+				raise SkinError(f"Renderer '{widgetRenderer}' not found")
+			try:
+				renderer = rendererClass(*_rargs) if _rargs else rendererClass()  # Instantiate renderer.
+			except Exception as err:
+				raise SkinError(f"Renderer '{widgetRenderer}' failed to instantiate: {err}")
+			if source:
+				renderer.connect(source)  # Connect to source.
+			attributes = renderer.skinAttributes = []
+			collectAttributes(attributes, widget, context, skinPath, ignore=("render", "source"))
+			renderer = proccesStackAddition(widget, stack, renderer)
+			screen.renderer.append(renderer)
+		elif widgetClass:
+			try:
+				addonClass = my_import(".".join(("Components", "Addons", widgetClass))).__dict__.get(widgetClass)
+			except ImportError:
+				raise SkinError(f"GUI Addon '{widgetClass}' not found")
+			if not widgetConnection:
+				raise SkinError(f"The widget is from addon type: {widgetClass} , but no connection is specified.")
+			index = 0
+			widgetClassNameBase = f"{name}_{widgetClass}_{widgetConnection}_"
+			while f"{widgetClassNameBase}{index}" in usedComponents:
+				index += 1
+			widgetClassName = f"{widgetClassNameBase}{index}"
+			usedComponents.add(widgetClassName)
+			screen[widgetClassName] = addonClass()
+			screen[widgetClassName].connectRelatedElement(widgetConnection, screen)
+			attributes = screen[widgetClassName].skinAttributes = []
+			collectAttributes(attributes, widget, context, skinPath, ignore=("addon",))
+
+	def processApplet(widget, context, stack=None):
+		try:
+			codeText = widget.text.strip()
+			widgetType = widget.attrib.get("type")
+			code = compile(codeText, "skin applet", "exec")
+		except Exception as err:
+			raise SkinError(f"Applet failed to compile: '{str(err)}'")
+		match widgetType:
+			case "onLayoutFinish":
+				screen.onLayoutFinish.append(code)
+			case "onContentChanged":
+				screen.onContentChanged.append(code)
+			case _:
+				raise SkinError(f"Applet type '{widgetType}' is unknown")
+
+	def processLabel(widget, context, stack=None):
+		item = additionalWidget()
+		item.widget = eLabel
+		item.skinAttributes = []
+		collectAttributes(item.skinAttributes, widget, context, skinPath, ignore=("name",))
+		item = proccesStackAddition(widget, stack, item)
+		screen.additionalWidgets.append(item)
+		if stack:
+			stack.children.append(item)
+
+	def processPixmap(widget, context, stack=None):
+		item = additionalWidget()
+		item.widget = ePixmap
+		item.skinAttributes = []
+		collectAttributes(item.skinAttributes, widget, context, skinPath, ignore=("name",))
+		item = proccesStackAddition(widget, stack, item)
+		screen.additionalWidgets.append(item)
+		if stack:
+			stack.children.append(item)
+
+	def processRectangle(widget, context, stack=None):
+		item = additionalWidget()
+		item.widget = eRectangle
+		item.skinAttributes = []
+		collectAttributes(item.skinAttributes, widget, context, skinPath, ignore=("name",))
+		item = proccesStackAddition(widget, stack, item)
+		screen.additionalWidgets.append(item)
+		if stack:
+			stack.children.append(item)
+
+	def processScreen(widget, context, stack=None):
+		widgets = widget
+		for widget in widgets.findall('constant-widget'):
+			processConstant(widget, context)
+		for layout in widgets.findall('layout'):
+			processLayouts(layout, context)
+		for widget in widgets:
+			condition = widget.attrib.get("condition", "")
+			if "config." in condition or "BoxInfo" in condition:
+				negate = condition.startswith("!")
+				if negate:
+					condition = condition[1:]
+				try:
+					if bool(eval(condition)) == negate:
+						continue
+				except AttributeError:
+					if not negate:
+						continue
+				except Exception as err:
+					print(f"[Skin] Error: Screen condition '{myName}' widget '{widget.tag}' {str(err)}!")
+					if not negate:
+						continue
+			conditional = widget.attrib.get("conditional")
+			if conditional and not [x for x in conditional.split(",") if x in screen.keys()]:
+				continue
+			objecttypes = widget.attrib.get("objectTypes", "").split(",")
+			if len(objecttypes) > 1 and (objecttypes[0] not in screen.keys() or not [x for x in objecttypes[1:] if x == screen[objecttypes[0]].__class__.__name__]):
+				continue
+			includes = widget.attrib.get("includes")
+			if includes and not [x for x in includes.split(",") if x in screen.keys()]:
+				continue
+			excludes = widget.attrib.get("excludes")
+			if excludes and [x for x in excludes.split(",") if x in screen.keys()]:
+				continue
+			processor = processors.get(widget.tag, processNone)
+			try:
+				processor(widget, context, stack)
+			except SkinError as err:
+				widgetName = widget.attrib.get("name") or widget.attrib.get("source") or widget.attrib.get("render")
+				widgetDesc = f"'{widget.tag}' '{widgetName}'" if widgetName else f"'{widget.tag}'"
+				print(f"[Skin] Error: Screen '{myName}' widget {widgetDesc} {str(err)}!")
+				print_exc()
+
+	def processPanel(widget, context, stack=None):
+		name = widget.attrib.get("name")
+		panelPosition = widget.attrib.get("position")
+		panelSize = widget.attrib.get("size")
+		panelFont = widget.attrib.get("font")
+		panelLayout = widget.attrib.get("layout")
+		if name:
+			try:
+				screen = domScreens[name]
+			except KeyError:
+				print(f"[Skin] Error: Unable to find screen '{name}' referred in screen '{myName}'!")
+			else:
+				if panelPosition is not None and panelSize is not None:
+					try:
+						includeContext = SkinContext(context, panelPosition, panelSize, panelFont)
+					except Exception as err:
+						raise SkinError(f"Failed to create include context (position='{panelPosition}', size='{panelSize}', font='{panelFont}') in context '{context}': {err}")
+				else:
+					includeContext = context
+				processScreen(screen[0], includeContext)
+		layout = panelLayout
+		classes = {
+			"stack": SkinContextStack,
+			"vertical": SkinContextVertical,
+			"horizontal": SkinContextHorizontal,
+		}
+		contextClass = classes.get(layout, SkinContext)
+		try:
+			contextScreen = contextClass(context, panelPosition, panelSize, panelFont)
+			spacing = widget.attrib.get("spacing")
+			if spacing:
+				contextScreen.spacing = int(spacing)
+		except Exception as err:
+			raise SkinError(f"Failed to create skin context (position='{panelPosition}', size='{panelSize}', font='{panelFont}') in context '{context}': {err}")
+		processScreen(widget, contextScreen)
+
+	def processStack(widget, context, stack=None):
+		item = additionalWidget()
+		item.widget = eStack
+		layout = widget.attrib.get("layout")
+		item.layout = 0 if layout == "horizontal" else 1
+		classes = {
+			"vertical": SkinContextVertical,
+			"horizontal": SkinContextHorizontal,
+		}
+		contextClass = classes.get(layout, SkinContext)
+		try:
+			item.skinAttributes = []
+			item.children = []
+			contextScreen = contextClass(context, widget.attrib.get("position"), widget.attrib.get("size"), widget.attrib.get("font"))
+			spacing = widget.attrib.get("spacing")
+			if spacing:
+				contextScreen.spacing = int(spacing)
+			item.index = len(screen.stacks)
+			item.skinAttributes.append(("size", (contextScreen.w, contextScreen.h)))
+			item.skinAttributes.append(("position", (contextScreen.x, contextScreen.y)))
+			item.skinAttributes.append(("spacing", contextScreen.spacing))
+			item.skinAttributes.append(("tag", widget.attrib.get("tag", "0")))
+			item = proccesStackAddition(widget, stack, item)
+			screen.stacks.append(item)
+		except Exception as err:
+			raise SkinError(f"Failed to create skin context (position='{widget.attrib.get('position')}', size='{widget.attrib.get('size')}', font='{widget.attrib.get('font')}') in context '{context}': {err}")
+		processScreen(widget, contextScreen, item)
+		if stack:
+			stack.children.append(item)
+
+	processors = {
+		None: processNone,
+		"constant-widget": processConstant,
+		"layout": processLayouts,
+		"widget": processWidget,
+		"applet": processApplet,
+		"eLabel": processLabel,
+		"ePixmap": processPixmap,
+		"eRectangle": processRectangle,
+		"eStack": processStack,
+		"panel": processPanel
+	}
+
+	try:
+		posX = "?" if context.x is None else str(context.x)
+		posY = "?" if context.y is None else str(context.y)
+		sizeW = "?" if context.w is None else str(context.w)
+		sizeH = "?" if context.h is None else str(context.h)
+		print(f"[Skin] Processing screen '{myName}'{f", from list '{", ".join(names)}'," if len(names) > 1 else ""} position=({posX},{posY}), size=({sizeW},{sizeH}) for module '{screen.__class__.__name__}'.")
+		context.x = 0  # Reset offsets, all components are relative to screen coordinates.
+		context.y = 0
+		processScreen(myScreen, context)
+	except Exception as err:
+		print(f"[Skin] Error: Screen '{myName}' {str(err)}!")
+		print_exc()
+	if config.crash.debugScreens.value:
+		from Components.GUIComponent import GUIComponent  # This must be here to avoid a boot loop.
+		from Components.Sources.Source import Source  # This must be here to avoid a boot loop.
+		screenKeys = sorted(x for x in screen.keys() if not x.endswith(("Action", "Actions")))
+		# print(f"[Skin] Screen '{myName}' in module '{screen.__class__.__name__}' has widgets including '{"', '".join(screenKeys)}'.")
+		print(f"[Skin] Screen '{myName}' has widgets including '{"', '".join(screenKeys)}'.")
+		screenKeys = set(screenKeys)
+		if unusedComponents := sorted(x for x in screenKeys - usedComponents if isinstance(screen[x], GUIComponent)):
+			print(f"[Skin] Unused components: '{"', '".join(unusedComponents)}'.")
+		if unusedSources := sorted(x for x in screenKeys - usedSources if isinstance(screen[x], Source)):
+			print(f"[Skin] Unused sources: '{"', '".join(unusedSources)}'.")
+	# This may look pointless, but it unbinds "screen" from the nested scope. A better
+	# solution is to avoid the nested scope above and use the context object to pass
+	# things around.
+	screen = None
+	usedComponents = None
+	usedSources = None
+
+
+# Search the domScreens dictionary to see if any of the screen names provided
+# have a skin based screen.  This will allow coders to know if the named
+# screen will be skinned by the skin code.  A return of None implies that the
+# code must provide its own skin for the screen to be displayed to the user.
+#
+def findSkinScreen(names):
+	if not isinstance(names, list):
+		names = [names]
+	for name in names:  # Try all names given, the first one found is the one that will be used by the skin engine.
+		screen, path = domScreens.get(name, (None, None))
+		if screen:  # is not None:
+			return name
+	return None
+
+
+# Return a set of all the widgets found in a screen. Panels will be expanded
+# recursively until all referenced widgets are captured. This code only performs
+# a simple scan of the XML and no skin processing is performed.
+#
+def findWidgets(name):
+	widgetSet = set()
+	element, path = domScreens.get(name, (None, None))
+	if element is not None:
+		widgets = element.findall("widget")
+		if widgets is not None:
+			for widget in widgets:
+				name = widget.get("name")
+				if name is not None:
+					widgetSet.add(name)
+				source = widget.get("source")
+				if source is not None:
+					widgetSet.add(source)
+				addonConnection = widget.get("connection")
+				if addonConnection is not None:
+					for x in addonConnection.split(","):
+						widgetSet.add(x)
+		panels = element.findall("panel")
+		if panels is not None:
+			for panel in panels:
+				name = panel.get("name")
+				if name is not None:
+					widgetSet.update(findWidgets(name))
+	return widgetSet
+
+
+# Return the XML formatting and style template for a multi content listbox.
+#
+def getcomponentTemplate(component, name):
+	return componentTemplates.get(component, name)
+
+
+# Return a list of all styles defined within an XML formatting and style
+# template as used in a multi content listbox.
+#
+def getcomponentTemplateNames(component):
+	return componentTemplates.names(component)
+
+
+# This method emulates the C++ methods available to get Scrollbar style elements.
+#
+def getScrollLabelStyle(element):
+	return scrollLabelStyle.get(element)
+
+
+# Return a scaling factor (float) that can be used to rescale screen displays
+# to suit the current resolution of the screen.  The scales are based on a
+# default screen resolution of HD (720p).  That is the scale factor for a HD
+# screen will be 1.
+#
+# NOTE: This function is deprecated for OpenATV!
+#
+def getSkinFactor(screen=GUI_SKIN_ID):
+	skinfactor = getDesktop(screen).size().height() / 720.0
+	# if skinfactor not in [0.8, 1, 1.5, 3, 6]:
+	# 	print(f"[Skin] Warning: Unexpected result for getSkinFactor '{skinfactor:.4f}'!")
+	return skinfactor
+
+
+def applySkinFactor(*d):
+	"""
+	Multiply the numeric input by the skin factor
+	and return the result as an integer.
+	"""
+	if len(d) == 1:
+		return int(d[0] * getSkinFactor())
+	return tuple(int(value * getSkinFactor()) if isinstance(value, (int, float)) else value for value in d)
+
+
+def applySingleAttribute(guiObject, desktop, attrib, value, scale=((1, 1), (1, 1))):
+	applyAllAttributes(guiObject, desktop, [(attrib, value)], scale)
+
+class ComponentSizes:
+	def __init__(self):
+		self._sizes = {}
+	def __getitem__(self, key):
+		return self._sizes.get(key, {})
+	def __setitem__(self, key, val):
+		self._sizes[key] = val
+	def get(self, key, default=None):
+		return self._sizes.get(key, default if default is not None else {})
+	def reload(self):
+		pass
+
+class TemplatedColors:
+	def __init__(self):
+		self.colors = {}
+	def __getitem__(self, key):
+		return colors.get(key, gRGB(0xFFFFFF))
+	def get(self, key, default=None):
+		return colors.get(key, default)
+	def reload(self):
+		pass
+
+class TemplatedListFonts:
+	FACE = 0
+	SIZE = 1
+	def __init__(self):
+		self.fonts = {"Biggest": ("Regular", 42), "Bigger": ("Regular", 38), "Big": ("Regular", 34), "Medium": ("Regular", 30), "Small": ("Regular", 26), "Smaller": ("Regular", 22), "Smallest": ("Regular", 18)}
+	def __getitem__(self, key):
+		return self.fonts.get(key, ("Regular", 28))
+	def get(self, key, default=None):
+		return self.fonts.get(key, default or ("Regular", 28))
+	def reload(self):
+		pass
+
+componentSizes = ComponentSizes()
+colors["listbg"] = gRGB(0x00000000)
