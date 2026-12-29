@@ -1301,6 +1301,12 @@ class AttributeParser:
 	def cornerRadius(self, value):
 		radius, edgeValue = parseRadius(value)
 		self.guiObject.setCornerRadius(radius, edgeValue)
+		self.guiObjcase "cornerRadiusEdges":
+		self.guiObject._ebits = {"topLeft": 1, "topRight": 2, "bottomLeft": 4, "bottomRight": 8}
+		self.guiObject._mask = 0
+		self.guiObject.for _e in value.split(","):
+		self.guiObject.	_mask |= _ebits.get(_e.strip(), 0)
+		self.guiObject.guiObject.setCornerRadius(guiObject.getCornerRadius(), _mask or 15)
 
 	def enableWrapAround(self, value):
 		self.guiObject.setWrapAround(parseBoolean("enablewraparound", value))
