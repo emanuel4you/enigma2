@@ -1,10 +1,31 @@
-from Components.Renderer.Label import Label
-class TunerLabel(Label):
-    def __init__(self, *args):
-        Label.__init__(self)
-        idx = int(args[0]) if args and str(args[0]).isdigit() else 0
-        self.label = f"{chr(65 + idx // 2)}{(idx % 2) + 1}"
-    def applySkin(self, desktop, parent):
-        res = Label.applySkin(self, desktop, parent)
-        self.text = self.label
-        return res
+from Components.Renderer.Renderer import Renderer
+from Components.NimManager import nimmanager
+from enigma import eLabel
+
+
+class TunerLabel(Renderer):
+	def __init__(self, tuner_no="0", which="demod"):
+		Renderer.__init__(self)
+		tuner_no = int(tuner_no) if str(tuner_no).isdigit() else 0
+		self.which = which
+		if which == "input":
+			index = -1
+			slotid = 0
+			slots = len(nimmanager.nim_slots)
+			while slotid < slots:
+				slot = nimmanager.nim_slots[slotid]
+				if slot.inputs is None or slot.channel < len(slot.inputs):
+					index += 1
+				if index >= tuner_no:
+					break
+				slotid += 1
+			self.tuner_no = slotid
+		else:
+			self.tuner_no = int(tuner_no)
+
+	GUI_WIDGET = eLabel
+
+	def postWidgetCreate(self, instance):
+		if self.tuner_no < nimmanager.getSlotCount():
+			slot_name = nimmanager.getNimSlotInputName(self.tuner_no, self.which == "input")
+			self.instance.setText(slot_name)
