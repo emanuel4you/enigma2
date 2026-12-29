@@ -1,3 +1,5 @@
+#include <lib/gdi/glcompositor.h>
+#include <lib/gdi/gfbdc.h>
 #include <unistd.h>
 #include <fstream>
 #include <algorithm>
@@ -1201,7 +1203,35 @@ void gDC::exec(const gOpcode *o)
 #endif
 		o->parm.rectangle->area.moveBy(m_current_offset);
 		gRegion clip = m_current_clip & o->parm.rectangle->area;
-		m_pixmap->drawRectangle(clip, o->parm.rectangle->area, m_background_color_rgb, m_border_color, m_border_width, m_gradient_colors, m_gradient_orientation, m_radius, m_radius_edges, m_gradient_alphablend, m_gradient_fullSize, o->parm.rectangle->useNew);
+		bool handledByGL = false;
+		if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface == gFBDC::getInstance()->surface && (m_radius > 0 || !m_gradient_colors.empty()))
+		{
+			gGLRectCmd cmd;
+			cmd.rect = o->parm.rectangle->area;
+			cmd.radius = static_cast<float>(m_radius);
+			cmd.cornerEdges = m_radius_edges ? m_radius_edges : 15;
+			cmd.borderWidth = static_cast<float>(m_border_width);
+			cmd.borderColor = m_border_color;
+			cmd.alpha = 1.0f;
+			if (!m_gradient_colors.empty())
+			{
+				cmd.numColors = static_cast<int>(m_gradient_colors.size());
+				cmd.color0 = m_gradient_colors[0];
+				cmd.color1 = cmd.numColors > 1 ? m_gradient_colors[1] : cmd.color0;
+				cmd.color2 = cmd.numColors > 2 ? m_gradient_colors[2] : cmd.color1;
+				cmd.gradDir = m_gradient_orientation;
+			}
+			else
+			{
+				cmd.numColors = 1;
+				cmd.color0 = m_background_color_rgb;
+				cmd.gradDir = 0;
+			}
+			gGLCompositor::getInstance()->enqueueFrameRect(cmd);
+			handledByGL = true;
+		}
+		if (!handledByGL)
+			m_pixmap->drawRectangle(clip, o->parm.rectangle->area, m_background_color_rgb, m_border_color, m_border_width, m_gradient_colors, m_gradient_orientation, m_radius, m_radius_edges, m_gradient_alphablend, m_gradient_fullSize, o->parm.rectangle->useNew);
 		m_border_width = 0;
 		m_radius = 0;
 		m_radius_edges = 0;

@@ -407,6 +407,18 @@ void gGLCompositor::upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKe
 	m[widgetKey] = copy;
 }
 
+void gGLCompositor::beginFrame()
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_frame_rects.clear();
+}
+
+void gGLCompositor::enqueueFrameRect(const gGLRectCmd &cmd)
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_frame_rects.push_back(cmd);
+}
+
 void gGLCompositor::removeWidgetRect(uintptr_t widgetKey)
 {
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
@@ -608,6 +620,9 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 		for (const gGLRectCmd &cmd : sorted)
 			drawRoundedRect(cmd);
 	}
+
+	for (const gGLRectCmd &cmd : m_frame_rects)
+		drawRoundedRect(cmd);
 
 	for (const gGLLayer &layer : layers)
 	{

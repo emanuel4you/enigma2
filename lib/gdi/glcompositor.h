@@ -55,6 +55,8 @@ public:
 	void removeLayer(uintptr_t key);
 	void upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKey, const gGLRectCmd &cmd);
 	void removeWidgetRect(uintptr_t widgetKey);
+	void beginFrame();
+	void enqueueFrameRect(const gGLRectCmd &cmd);
 	void compositeLayers(const std::vector<gGLLayer> &layers, bool swap = true);
 	void setPendingDirtyRegion(const gRegion &dirty);
 	gRegion consumePendingDirtyRegion();
@@ -132,6 +134,7 @@ private:
 
 	std::map<uintptr_t, TextureEntry> m_textures;
 	std::map<uintptr_t, std::map<uintptr_t, gGLRectCmd> > m_widget_rects;
+	std::vector<gGLRectCmd> m_frame_rects;
 };
 
 #endif

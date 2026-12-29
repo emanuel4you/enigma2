@@ -401,6 +401,8 @@ void eWidgetDesktop::paint()
 			   composite over the windows below them. for regular
 			   (mutually disjoint) windows the order doesn't matter. */
 		gRegion dirty = m_screen.m_dirty_region;
+		if (!dirty.empty() && gGLCompositor::getInstance()->isActive())
+			gGLCompositor::getInstance()->beginFrame();
 		paintBackground(&m_screen);
 		m_screen.m_dirty_region = dirty;
 
