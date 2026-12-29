@@ -1163,7 +1163,7 @@ def collectAttributes(skinAttributes, node, context, skinPath=None, ignore=(), f
 					if parts and parts[0].isdigit():
 						skinAttributes.append(("cornerRadius", str(max(1, int(parts[0]) // 2))))
 					if len(parts) > 1 and parts[1] in ("top", "bottom", "left", "right"):
-						skinAttributes.append(("cornerEdges", parts[1]))
+						skinAttributes.append(("cornerRadiusEdges", parts[1]))
 				case "selectionDia":
 					if newValue.strip().isdigit():
 						skinAttributes.append(("selectionRadius", str(max(1, int(newValue.strip()) // 2))))
