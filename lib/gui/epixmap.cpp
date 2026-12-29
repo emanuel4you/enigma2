@@ -131,7 +131,7 @@ int ePixmap::event(int event, void *data, void *data2)
 		int cornerRadius = getCornerRadius();
 		if (m_pixmap)
 		{
-			int flags = 0;
+			int flags = (m_pixmap->surface && m_pixmap->surface->bpp == 32 && m_alphatest == 0) ? gPainter::BT_ALPHABLEND : 0;
 			if (m_alphatest == 1)
 				flags = gPainter::BT_ALPHATEST;
 			else if (m_alphatest == 2)
