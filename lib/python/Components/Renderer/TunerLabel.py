@@ -13,7 +13,9 @@ class TunerLabel(Renderer):
 			slots = len(nimmanager.nim_slots)
 			while slotid < slots:
 				slot = nimmanager.nim_slots[slotid]
-				if slot.inputs is None or slot.channel < len(slot.inputs):
+				inputs = getattr(slot, "inputs", None)
+				channel = getattr(slot, "channel", 0)
+				if inputs is None or channel < len(inputs):
 					index += 1
 				if index >= tuner_no:
 					break
