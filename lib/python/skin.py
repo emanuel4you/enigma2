@@ -1231,9 +1231,12 @@ class AttributeParser:
 	def gradient(self, value):
 		self.guiObject.setTransparent(1)
 		_gargs = list(parseGradient(value))
-		if len(_gargs) >= 5:
-			_gargs[4] = 1
-		self.guiObject.setBackgroundGradient(*_gargs)
+		cols = _gargs[0]
+		c0 = cols[0] if len(cols) > 0 else gRGB(0xFF000000)
+		c1 = cols[1] if len(cols) > 1 else c0
+		c2 = cols[2] if len(cols) > 2 else c1
+		dir_v = _gargs[1] if len(_gargs) > 1 else 1
+		self.guiObject.setBackgroundGradient(c0, c1, c2, dir_v, True)
 	def shadowBlur(self, value):
 		pass
 

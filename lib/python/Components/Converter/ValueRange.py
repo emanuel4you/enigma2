@@ -13,6 +13,8 @@ class ValueRange(Converter):
 			sourceValue = int(self.source.value)
 		except Exception:
 			sourceValue = self.source.value
+		if sourceValue is None:
+			return False
 		return self.lower <= sourceValue <= self.upper if self.lower <= self.upper else not (self.upper < sourceValue < self.lower)
 
 	boolean = property(getBoolean)
