@@ -14,12 +14,20 @@ class TunerLabel(Renderer):
 		if self.instance:
 			self.instance.setText(self.slot_name)
 
+	def applySkin(self, desktop, parent):
+		res = Renderer.applySkin(self, desktop, parent)
+		self._apply_label()
+		return res
+
 	def postWidgetCreate(self, instance):
 		self._apply_label()
 
 	def changed(self, what):
 		self._apply_label()
 
-	def show(self):
-		Renderer.show(self)
-		self._apply_label()
+	def setVisible(self, visible):
+		Renderer.setVisible(self, visible)
+		if visible:
+			self._apply_label()
+
+	visible = property(Renderer.getVisible, setVisible)
