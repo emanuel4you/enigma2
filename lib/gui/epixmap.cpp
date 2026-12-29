@@ -113,7 +113,11 @@ int ePixmap::event(int event, void *data, void *data2)
 	case evtPaint:
 	{
 		if (hasGradient() || getCornerRadius() > 0)
+		{
 			eWidget::event(event, data, data2);
+			if (!m_pixmap)
+				return 0;
+		}
 		ePtr<eWindowStyle> style;
 
 		eSize s(size());

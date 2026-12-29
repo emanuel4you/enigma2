@@ -739,7 +739,7 @@ def parseGradient(value):
 		gradientColors.append(gradientColors[1])
 	elif not gradientColors:
 		gradientColors = [gRGB(0xFF000000), gRGB(0x00000000), gRGB(0x00000000)]
-	return gradientColors, direction, False, 0
+	return gradientColors, direction, False, 0, 1
 
 def parseHorizontalAlignment(value):
 	options = {
