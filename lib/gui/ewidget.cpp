@@ -444,7 +444,7 @@ int eWidget::event(int event, void *data, void *data2)
 					cmd.color0 = m_gradient_colors[0];
 					cmd.color1 = cmd.numColors > 1 ? m_gradient_colors[1] : cmd.color0;
 					cmd.color2 = cmd.numColors > 2 ? m_gradient_colors[2] : cmd.color1;
-					cmd.gradDir = m_gradient_direction + 1;
+					cmd.gradDir = m_gradient_direction;
 				}
 				else
 				{

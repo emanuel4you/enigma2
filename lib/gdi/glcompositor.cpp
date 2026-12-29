@@ -419,6 +419,13 @@ void gGLCompositor::enqueueFrameRect(const gGLRectCmd &cmd)
 	m_frame_rects.push_back(cmd);
 }
 
+void gGLCompositor::clearAllRects()
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_widget_rects.clear();
+	m_frame_rects.clear();
+}
+
 void gGLCompositor::removeWidgetRect(uintptr_t widgetKey)
 {
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);

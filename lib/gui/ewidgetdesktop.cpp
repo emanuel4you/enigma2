@@ -403,6 +403,11 @@ void eWidgetDesktop::paint()
 		gRegion dirty = m_screen.m_dirty_region;
 		if (!dirty.empty() && gGLCompositor::getInstance()->isActive())
 			gGLCompositor::getInstance()->beginFrame();
+		bool anyVisible = false;
+		for (ePtrList<eWidget>::iterator chk(m_root.begin()); chk != m_root.end(); ++chk)
+			if (chk->m_vis & eWidget::wVisShow) { anyVisible = true; break; }
+		if (!anyVisible && gGLCompositor::getInstance()->isActive())
+			gGLCompositor::getInstance()->clearAllRects();
 		paintBackground(&m_screen);
 		m_screen.m_dirty_region = dirty;
 

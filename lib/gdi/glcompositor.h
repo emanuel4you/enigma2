@@ -55,6 +55,7 @@ public:
 	void removeLayer(uintptr_t key);
 	void upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKey, const gGLRectCmd &cmd);
 	void removeWidgetRect(uintptr_t widgetKey);
+	void clearAllRects();
 	void beginFrame();
 	void enqueueFrameRect(const gGLRectCmd &cmd);
 	void compositeLayers(const std::vector<gGLLayer> &layers, bool swap = true);
