@@ -54,7 +54,7 @@ gFBDC::gFBDC()
 	int xres;
 	int yres;
 	int bpp;
-	fb->getMode(xres, yres, bpp, surface.data_phys);
+	fb->getMode(xres, yres, bpp);
 
 	/* we can only use one of these three modes: */
 	if (!((xres == 720 && yres == 576)
@@ -478,7 +478,7 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 		if (grc)
 			grc->unlock();
 #endif
-		eDebug("[gFBDC] ION+GL mode active: %dx%dx%d (phys=0x%lx, no fbdev SetMode/lfb)", xres, yres, bpp);
+		eDebug("[gFBDC] ION+GL mode active: %dx%dx%d (phys=0x%x, no fbdev SetMode/lfb)", xres, yres, bpp, surface.data_phys);
 		return;
 	}
 
