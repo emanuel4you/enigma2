@@ -2682,7 +2682,7 @@ def readSkin(screen, skin, names, desktop):
 					screen[widgetName] = _lbl
 				attributes = screen[widgetName].skinAttributes = []
 			except Exception:
-				print(f"[Skin] Warning: Component '{wname}' not found in screen '{name}'")
+				print(f"[Skin] Warning: Component '{widgetName}' not found in screen '{name}'")
 				return
 			# assert screen[widgetName] is not Source
 			collectAttributes(attributes, widget, context, skinPath, ignore=("name",))
