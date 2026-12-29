@@ -421,7 +421,7 @@ int eWidget::event(int event, void *data, void *data2)
 			if (m_have_background_color)
 				painter.setBackgroundColor(m_background_color);
 			const int r = getCornerRadius();
-			const bool isTopScreen = (!m_parent || m_parent == getDesktop(0));
+			const bool isTopScreen = (!m_parent);
 			const bool hasVisibleBg = (m_have_background_color && m_background_color.a < 255);
 			if (r || m_gradient_set || hasVisibleBg)
 			{
