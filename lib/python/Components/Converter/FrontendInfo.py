@@ -15,6 +15,7 @@ class FrontendInfo(Converter):
 	LOCK = 3
 	SNRdB = 4
 	SLOT_NUMBER = 5
+	INPUT = 7
 	TUNER_TYPE = 6
 	STRING = 7
 	REC_TUNER = 8

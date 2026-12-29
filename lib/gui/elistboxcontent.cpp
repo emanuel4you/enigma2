@@ -1528,6 +1528,12 @@ static void clearRegionSelectedHelper(gPainter &painter, eListboxStyle *local_st
 			return;
 		}
 		*/
+		if (local_style->cornerRadius(1) > 0 && !pbackColorSelected && cursorValid)
+		{
+			painter.setRadius(local_style->cornerRadius(1), local_style->cornerRadiusEdges(1));
+			painter.drawRectangle(eRect(offset, size));
+			return;
+		}
 	}
 	if (clear)
 		painter.clear();
