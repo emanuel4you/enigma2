@@ -21,6 +21,7 @@ extern "C" {
 ePixmap::ePixmap(eWidget *parent)
 	: eWidget(parent), m_alphatest(0), m_scale(0), m_animTimer(eTimer::create(eApp))
 {
+	setTransparent(true);
 	CONNECT(m_animTimer->timeout, ePixmap::nextFrame);
 }
 
@@ -111,6 +112,8 @@ int ePixmap::event(int event, void *data, void *data2)
 	{
 	case evtPaint:
 	{
+		if (m_gradient_set || getCornerRadius() > 0)
+			eWidget::event(event, data, data2);
 		ePtr<eWindowStyle> style;
 
 		eSize s(size());

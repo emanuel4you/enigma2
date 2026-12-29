@@ -194,6 +194,27 @@ def _loadPixmapSized(path, desktop=None, cached=True, width=0, height=0):
 		return LoadPixmap(path, desktop, cached, width=width, height=height)
 	return LoadPixmap(path, desktop, cached)
 
+def _parseDreamCornerDia(val, is_dia=True):
+	parts = [x.strip() for x in str(val).split(",")]
+	r = int(float(parts[0]))
+	if is_dia:
+		r = r // 2
+	edges = 15
+	if len(parts) > 1:
+		dir_map = {
+			"topleft": 1, "top-left": 1,
+			"topright": 2, "top-right": 2,
+			"bottomleft": 4, "bottom-left": 4,
+			"bottomright": 8, "bottom-right": 8,
+			"top": 3, "bottom": 12, "left": 5, "right": 10, "all": 15
+		}
+		mask = 0
+		for edge in parts[1:]:
+			mask |= dir_map.get(edge.lower(), 0)
+		if mask:
+			edges = mask
+	return r, edges
+
 def applySingleAttribute(guiObject, desktop, attrib, value, scale=((1, 1), (1, 1))):
 	applyAllAttributes(guiObject, desktop, [(attrib, value)], scale)
 
