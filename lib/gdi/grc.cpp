@@ -1,5 +1,4 @@
 #include <lib/gdi/glcompositor.h>
-#include <lib/gdi/gfbdc.h>
 #include <unistd.h>
 #include <fstream>
 #include <algorithm>
@@ -1204,7 +1203,7 @@ void gDC::exec(const gOpcode *o)
 		o->parm.rectangle->area.moveBy(m_current_offset);
 		gRegion clip = m_current_clip & o->parm.rectangle->area;
 		bool handledByGL = false;
-		if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface == gFBDC::getInstance()->surface && (m_radius > 0 || !m_gradient_colors.empty()))
+		if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && m_pixmap->surface->x == gGLCompositor::getInstance()->width() && m_pixmap->surface->y == gGLCompositor::getInstance()->height() && (m_radius > 0 || !m_gradient_colors.empty()))
 		{
 			gGLRectCmd cmd;
 			cmd.rect = o->parm.rectangle->area;
