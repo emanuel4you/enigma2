@@ -637,6 +637,20 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
+void gGLCompositor::setPendingDirtyRegion(const gRegion &dirty)
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	m_pending_dirty |= dirty;
+}
+
+gRegion gGLCompositor::consumePendingDirtyRegion()
+{
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	gRegion out = m_pending_dirty;
+	m_pending_dirty = gRegion();
+	return out;
+}
+
 void gGLCompositor::blitSurface(gUnmanagedSurface *surface, const gRegion &dirty, bool swap)
 {
 	if (!surface)

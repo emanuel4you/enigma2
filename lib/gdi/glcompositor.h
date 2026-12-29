@@ -56,6 +56,8 @@ public:
 	void upsertLayerWidgetRect(uintptr_t layerKey, uintptr_t widgetKey, const gGLRectCmd &cmd);
 	void removeWidgetRect(uintptr_t widgetKey);
 	void compositeLayers(const std::vector<gGLLayer> &layers, bool swap = true);
+	void setPendingDirtyRegion(const gRegion &dirty);
+	gRegion consumePendingDirtyRegion();
 	void blitSurface(gUnmanagedSurface *surface, const gRegion &dirty, bool swap = true);
 	void drawRoundedRect(const gGLRectCmd &cmd);
 	void swapBuffers();
@@ -100,6 +102,7 @@ private:
 	int m_height = 0;
 	int m_fb_width = 0;
 	int m_fb_height = 0;
+	gRegion m_pending_dirty;
 	GLint m_max_tex_size = 2048;
 
 	EGLDisplay m_display = EGL_NO_DISPLAY;

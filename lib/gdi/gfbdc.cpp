@@ -235,7 +235,8 @@ void gFBDC::exec(const gOpcode *o)
 			break;
 		if (gGLCompositor::getInstance()->isActive())
 		{
-			gGLCompositor::getInstance()->blitSurface(&surface, gRegion(), true);
+			gRegion dirty = gGLCompositor::getInstance()->consumePendingDirtyRegion();
+			gGLCompositor::getInstance()->blitSurface(&surface, dirty, true);
 			break;
 		}
 		else

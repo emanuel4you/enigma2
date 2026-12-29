@@ -429,6 +429,7 @@ void eWidgetDesktop::paint()
 
 		m_screen.m_dirty_region = gRegion();
 
+		gGLCompositor::getInstance()->setPendingDirtyRegion(dirty);
 		gPainter painter(m_screen.m_dc);
 		painter.flush();
 		return;
