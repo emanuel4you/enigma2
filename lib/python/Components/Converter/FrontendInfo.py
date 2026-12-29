@@ -205,8 +205,15 @@ class FrontendInfo(Converter):
 			case self.BER:
 				ber = self.source.ber or 0
 				result = self.range if ber > self.range else ber
-			case self.SLOT_NUMBER | self.INPUT:
+			case self.SLOT_NUMBER:
 				num = self.source.slot_number
+				result = -1 if num is None else num
+			case self.INPUT:
+				num = getattr(self.source, "input_number", None)
+				if num is None:
+					num = self.source.slot_number
+				if num is None and (self.source.frontend_type is not None or self.source.snr is not None):
+					num = 0
 				result = -1 if num is None else num
 			case self.SNR:
 				result = self.source.snr or 0
