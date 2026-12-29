@@ -1,3 +1,4 @@
+#include <lib/gdi/glcompositor.h>
 #include <lib/gui/eslider.h>
 #include <lib/gui/ewindowstyleskinned.h>
 #include <algorithm>
@@ -207,7 +208,17 @@ int eSlider::event(int event, void *data, void *data2)
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 
-			if(m_scale && (m_pixmap->size().width() != m_currently_filled.extends.width() || m_pixmap->size().height() != m_currently_filled.extends.height()))
+			if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && m_pixmap->surface->bpp == 32 && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
+			{
+				const int mx = m_pixmap->size().width() / 2;
+				const int my = m_pixmap->size().height() / 2;
+				const uint8_t *px = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride + mx * 4;
+				gRGB barCol(px[2], px[1], px[0]);
+				painter.setBackgroundColor(barCol);
+				painter.setRadius(s.height() / 2, 15);
+				painter.drawRectangle(m_currently_filled.extends);
+			}
+			else if(m_scale && (m_pixmap->size().width() != m_currently_filled.extends.width() || m_pixmap->size().height() != m_currently_filled.extends.height()))
 				painter.blitScale(m_pixmap, eRect(ePoint(0,0),s),m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0, m_scale);
 			else
 				painter.blit(m_pixmap, ePoint(0, 0), m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0);

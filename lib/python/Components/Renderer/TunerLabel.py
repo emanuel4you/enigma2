@@ -2,7 +2,6 @@ from Components.Renderer.Renderer import Renderer
 from Components.NimManager import nimmanager
 from enigma import eLabel
 
-
 class TunerLabel(Renderer):
 	def __init__(self, tuner_no="0", which="demod"):
 		Renderer.__init__(self)
@@ -27,5 +26,9 @@ class TunerLabel(Renderer):
 
 	def postWidgetCreate(self, instance):
 		if self.tuner_no < nimmanager.getSlotCount():
-			slot_name = nimmanager.getNimSlotInputName(self.tuner_no, self.which == "input")
+			fn = getattr(nimmanager, "getNimSlotInputName", None)
+			if callable(fn):
+				slot_name = fn(self.tuner_no, self.which == "input")
+			else:
+				slot_name = f"{chr(65 + self.tuner_no // 2)}{(self.tuner_no % 2) + 1}"
 			self.instance.setText(slot_name)
