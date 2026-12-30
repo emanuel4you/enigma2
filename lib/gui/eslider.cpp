@@ -243,19 +243,34 @@ int eSlider::event(int event, void *data, void *data2)
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 
-			if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && m_pixmap->surface->bpp == 32 && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
+			if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && (m_pixmap->surface->bpp == 32 || (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)) && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
 			{
 				const int my = m_pixmap->size().height() / 2;
 				const int w = m_pixmap->size().width();
 				const uint8_t *row = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
 				gRGB barCol(0x60, 0x7d, 0x8a);
-				for (int x = w / 2; x >= 0; --x)
+				if (m_pixmap->surface->bpp == 32)
 				{
-					const uint8_t *px = row + x * 4;
-					if (px[3] >= 240)
+					for (int x = w / 2; x >= 0; --x)
 					{
-						barCol = gRGB(px[2], px[1], px[0]);
-						break;
+						const uint8_t *px = row + x * 4;
+						if (px[3] >= 240)
+						{
+							barCol = gRGB(px[2], px[1], px[0]);
+							break;
+						}
+					}
+				}
+				else
+				{
+					for (int x = w / 2; x >= 0; --x)
+					{
+						gRGB c = m_pixmap->surface->clut.data[row[x]];
+						if (c.a == 0 || c.a >= 240)
+						{
+							barCol = gRGB(c.r, c.g, c.b);
+							break;
+						}
 					}
 				}
 				eWidget *root = this;
