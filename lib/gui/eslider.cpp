@@ -245,13 +245,38 @@ int eSlider::event(int event, void *data, void *data2)
 
 			if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && m_pixmap->surface->bpp == 32 && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
 			{
-				const int mx = m_pixmap->size().width() / 2;
 				const int my = m_pixmap->size().height() / 2;
-				const uint8_t *px = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride + mx * 4;
-				gRGB barCol(px[2], px[1], px[0]);
-				painter.setBackgroundColor(barCol);
-				painter.setRadius(s.height() / 2, 15);
-				painter.drawRectangle(m_currently_filled.extends);
+				const int w = m_pixmap->size().width();
+				const uint8_t *row = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
+				gRGB barCol(0x60, 0x7d, 0x8a);
+				for (int x = w / 2; x >= 0; --x)
+				{
+					const uint8_t *px = row + x * 4;
+					if (px[3] >= 240)
+					{
+						barCol = gRGB(px[2], px[1], px[0]);
+						break;
+					}
+				}
+				eWidget *root = this;
+				ePoint absP = position();
+				while (root->getParent())
+				{
+					root = root->getParent();
+					absP += root->position();
+				}
+				eRect rFill = m_currently_filled.extends;
+				if (rFill.width() < s.height())
+					rFill.setWidth(s.height());
+				gGLRectCmd fgCmd;
+				fgCmd.rect = eRect(absP + rFill.topLeft(), rFill.size());
+				fgCmd.radius = static_cast<float>(s.height()) * 0.5f;
+				fgCmd.cornerEdges = 15;
+				fgCmd.zOrder = 1;
+				fgCmd.alpha = 1.0f;
+				fgCmd.numColors = 1;
+				fgCmd.color0 = barCol;
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
 			}
 			else if(m_scale && (m_pixmap->size().width() != m_currently_filled.extends.width() || m_pixmap->size().height() != m_currently_filled.extends.height()))
 				painter.blitScale(m_pixmap, eRect(ePoint(0,0),s),m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0, m_scale);
