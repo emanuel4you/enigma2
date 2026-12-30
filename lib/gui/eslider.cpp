@@ -231,6 +231,30 @@ int eSlider::event(int event, void *data, void *data2)
 				else
 					painter.drawRectangle(rect);
 			}
+			else if (s.height() > 0 && s.height() <= 36 && m_currently_filled.extends.width() > 0)
+			{
+				eWidget *root = this;
+				ePoint absP = position();
+				while (root->getParent())
+				{
+					root = root->getParent();
+					absP += root->position();
+				}
+				eRect rFill = (m_currently_filled.extends.width() > 0)
+					? m_currently_filled.extends
+					: eRect(0, 0, directFillW, s.height());
+				if (rFill.width() < s.height())
+					rFill.setWidth(s.height());
+				gGLRectCmd fgCmd;
+				fgCmd.rect = eRect(absP + rFill.topLeft(), rFill.size());
+				fgCmd.radius = static_cast<float>(s.height()) * 0.5f;
+				fgCmd.cornerEdges = 15;
+				fgCmd.zOrder = 1;
+				fgCmd.alpha = 1.0f;
+				fgCmd.numColors = 1;
+				fgCmd.color0 = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
+			}
 			else
 			{
 				if (m_have_foreground_color)
@@ -243,7 +267,10 @@ int eSlider::event(int event, void *data, void *data2)
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 
-			if (m_pixmap && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
+			const int directFillW = (m_max > m_min && m_value > m_min && m_orientation == orHorizontal)
+				? static_cast<int>((static_cast<int64_t>(m_value - m_min) * s.width()) / (m_max - m_min))
+				: m_currently_filled.extends.width();
+			if (m_pixmap && directFillW > 0 && s.height() > 0 && s.height() <= 36)
 			{
 				gRGB barCol(0x60, 0x7d, 0x8a);
 				if (m_pixmap->surface && m_pixmap->surface->data)
