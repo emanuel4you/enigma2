@@ -368,6 +368,8 @@ int eSlider::event(int event, void *data, void *data2)
 		if (cornerRadius || (size().height() > 0 && size().height() <= 36) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
 		{
 			invalidate();
+			if (getParent())
+				getParent()->invalidate(eRect(position(), size()));
 		}
 		else
 		{
