@@ -163,73 +163,121 @@ int eSlider::event(int event, void *data, void *data2)
 		}
 
 
-		if (!m_pixmap)
+		const int directFillW = (m_max > m_min && m_value > m_min && m_orientation == orHorizontal)
+			? static_cast<int>((static_cast<int64_t>(m_value - m_min) * s.width()) / (m_max - m_min))
+			: m_currently_filled.extends.width();
+
+		if (s.height() > 0 && s.height() <= 36 && m_orientation == orHorizontal && !m_foreground_gradient_set && !m_background_gradient_set)
+		{
+			eWidget *root = this;
+			ePoint absP = position();
+			while (root->getParent())
+			{
+				root = root->getParent();
+				absP += root->position();
+			}
+
+			bool roundCaps = (cornerRadius > 0);
+			gRGB barCol = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
+
+			if (m_pixmap && m_pixmap->surface && m_pixmap->surface->data)
+			{
+				const int pw = m_pixmap->size().width();
+				const int ph = m_pixmap->size().height();
+				const int my = ph / 2;
+				const uint8_t *row0 = static_cast<const uint8_t *>(m_pixmap->surface->data);
+				const uint8_t *rowM = row0 + my * m_pixmap->surface->stride;
+				if (m_pixmap->surface->bpp == 32)
+				{
+					// Transparente Ecke (0,0) = *_radius.svg -> abgerundete Enden!
+					if (row0[3] > 128)
+						roundCaps = true;
+					for (int x = pw / 2; x >= 0; --x)
+					{
+						const uint8_t *px = rowM + x * 4;
+						if (px[3] <= 15 && (px[0] != 255 || px[1] != 255 || px[2] != 255))
+						{
+							barCol = gRGB(px[2], px[1], px[0]);
+							break;
+						}
+					}
+				}
+				else if (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)
+				{
+					if (m_pixmap->surface->clut.data[row0[0]].a > 128)
+						roundCaps = true;
+					for (int x = pw / 2; x >= 0; --x)
+					{
+						gRGB c = m_pixmap->surface->clut.data[rowM[x]];
+						if (c.a <= 15 && (c.r != 255 || c.g != 255 || c.b != 255))
+						{
+							barCol = gRGB(c.r, c.g, c.b);
+							break;
+						}
+					}
+				}
+			}
+
+			const float rad = roundCaps ? (cornerRadius > 0 ? static_cast<float>(cornerRadius) : static_cast<float>(s.height()) * 0.5f) : 0.0f;
+
+			if (m_have_background_color)
+			{
+				gGLRectCmd bgCmd;
+				bgCmd.rect = eRect(absP, s);
+				bgCmd.radius = rad;
+				bgCmd.cornerEdges = 15;
+				bgCmd.zOrder = 0;
+				bgCmd.alpha = 1.0f;
+				bgCmd.numColors = 1;
+				bgCmd.color0 = m_background_color;
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
+			}
+
+			int fillW = (m_currently_filled.extends.width() > 0) ? m_currently_filled.extends.width() : directFillW;
+			if (fillW > 0)
+			{
+				if (roundCaps && fillW < s.height())
+					fillW = s.height();
+				if (fillW > s.width())
+					fillW = s.width();
+				gGLRectCmd fgCmd;
+				fgCmd.rect = eRect(absP, eSize(fillW, s.height()));
+				fgCmd.radius = rad;
+				fgCmd.cornerEdges = 15;
+				fgCmd.zOrder = 1;
+				fgCmd.alpha = 1.0f;
+				fgCmd.numColors = 1;
+				fgCmd.color0 = barCol;
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
+			}
+			else
+			{
+				gGLCompositor::getInstance()->removeLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL);
+			}
+		}
+		else if (!m_pixmap)
 		{
 			if (cornerRadius || m_foreground_gradient_set)
 			{
 				if (m_foreground_gradient_set)
 				{
-					// Keep legacy axis/full-size semantics unless this widget explicitly opts in.
 					const uint8_t gradientDirection = m_explicit_gradients ? m_foreground_gradient_direction : legacyGradientDirection;
 					const int gradientSize = m_explicit_gradients
 						? (gradientDirection == GRADIENT_VERTICAL ? s.height() : s.width()) - m_slider_border_width * 2
 						: (m_orientation == orHorizontal ? m_currently_filled.extends.height() : m_currently_filled.extends.width());
 					painter.setGradient(m_foreground_gradient_colors, gradientDirection, m_foreground_gradient_alphablend, m_foreground_gradient_fullcolor ? 0 : gradientSize);
 				}
+				else if (m_have_foreground_color)
+					painter.setBackgroundColor(m_foreground_color);
 				else
-				{
-					if (m_have_foreground_color)
-					{
-						painter.setBackgroundColor(m_foreground_color);
-					}
-					else
-					{
-						const gRGB color = style->getColor(m_scrollbar ? eWindowStyleSkinned::colScrollbarForeground : eWindowStyleSkinned::colSliderForeground);
-						painter.setBackgroundColor(color);
-					}
-				}
+					painter.setBackgroundColor(style->getColor(m_scrollbar ? eWindowStyleSkinned::colScrollbarForeground : eWindowStyleSkinned::colSliderForeground));
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 				eRect rect = eRect(m_currently_filled.extends);
 				if (m_orientation == orHorizontal)
 					rect.setHeight(size().height() - m_slider_border_width * 2);
 				else
 					rect.setWidth(size().width() - m_slider_border_width * 2);
-				if (gGLCompositor::getInstance()->isActive() && cornerRadius > 0 && !m_foreground_gradient_set && !m_background_gradient_set)
-				{
-					eWidget *root = this;
-					ePoint absP = position();
-					while (root->getParent())
-					{
-						root = root->getParent();
-						absP += root->position();
-					}
-					if (m_have_background_color)
-					{
-						gGLRectCmd bgCmd;
-						bgCmd.rect = eRect(absP, size());
-						bgCmd.radius = static_cast<float>(cornerRadius);
-						bgCmd.cornerEdges = getCornerRadiusEdges();
-						bgCmd.zOrder = 0;
-						bgCmd.alpha = 1.0f;
-						bgCmd.numColors = 1;
-						bgCmd.color0 = m_background_color;
-						gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
-					}
-					if (rect.width() > 0 && rect.height() > 0)
-					{
-						gGLRectCmd fgCmd;
-						fgCmd.rect = eRect(absP + rect.topLeft(), rect.size());
-						fgCmd.radius = static_cast<float>(cornerRadius);
-						fgCmd.cornerEdges = getCornerRadiusEdges();
-						fgCmd.zOrder = 0 + 1;
-						fgCmd.alpha = 1.0f;
-						fgCmd.numColors = 1;
-						fgCmd.color0 = m_have_foreground_color ? m_foreground_color : style->getColor(m_scrollbar ? eWindowStyleSkinned::colScrollbarForeground : eWindowStyleSkinned::colSliderForeground);
-						gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
-					}
-				}
-				else
-					painter.drawRectangle(rect);
+				painter.drawRectangle(rect);
 			}
 			else
 			{
@@ -242,70 +290,10 @@ int eSlider::event(int event, void *data, void *data2)
 		{
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
-
-			const int directFillW = (m_max > m_min && m_value > m_min && m_orientation == orHorizontal)
-				? static_cast<int>((static_cast<int64_t>(m_value - m_min) * s.width()) / (m_max - m_min))
-				: m_currently_filled.extends.width();
-			if (m_pixmap && directFillW > 0 && s.height() > 0 && s.height() <= 36)
-			{
-				gRGB barCol(0x60, 0x7d, 0x8a);
-				if (m_pixmap->surface && m_pixmap->surface->data)
-				{
-					const int my = m_pixmap->size().height() / 2;
-					const int w = m_pixmap->size().width();
-					const uint8_t *row = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
-					if (m_pixmap->surface->bpp == 32)
-					{
-						for (int x = w / 2; x >= 0; --x)
-						{
-							const uint8_t *px = row + x * 4;
-							if (px[3] <= 15 && (px[0] != 255 || px[1] != 255 || px[2] != 255))
-							{
-								barCol = gRGB(px[2], px[1], px[0]);
-								break;
-							}
-						}
-					}
-					else if (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)
-					{
-						for (int x = w / 2; x >= 0; --x)
-						{
-							gRGB c = m_pixmap->surface->clut.data[row[x]];
-							if (c.a <= 15 && (c.r != 255 || c.g != 255 || c.b != 255))
-							{
-								barCol = gRGB(c.r, c.g, c.b);
-								break;
-							}
-						}
-					}
-				}
-				eWidget *root = this;
-				ePoint absP = position();
-				while (root->getParent())
-				{
-					root = root->getParent();
-					absP += root->position();
-				}
-				eRect rFill = (m_currently_filled.extends.width() > 0)
-					? m_currently_filled.extends
-					: eRect(0, 0, directFillW, s.height());
-				if (rFill.width() < s.height())
-					rFill.setWidth(s.height());
-				gGLRectCmd fgCmd;
-				fgCmd.rect = eRect(absP + rFill.topLeft(), rFill.size());
-				fgCmd.radius = static_cast<float>(s.height()) * 0.5f;
-				fgCmd.cornerEdges = 15;
-				fgCmd.zOrder = 1;
-				fgCmd.alpha = 1.0f;
-				fgCmd.numColors = 1;
-				fgCmd.color0 = barCol;
-				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
-			}
-			else if(m_scale && (m_pixmap->size().width() != m_currently_filled.extends.width() || m_pixmap->size().height() != m_currently_filled.extends.height()))
-				painter.blitScale(m_pixmap, eRect(ePoint(0,0),s),m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0, m_scale);
+			if (m_scale && (m_pixmap->size().width() != m_currently_filled.extends.width() || m_pixmap->size().height() != m_currently_filled.extends.height()))
+				painter.blitScale(m_pixmap, eRect(ePoint(0, 0), s), m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0, m_scale);
 			else
 				painter.blit(m_pixmap, ePoint(0, 0), m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHATEST : 0);
-
 		}
 
 		// Border

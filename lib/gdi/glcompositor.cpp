@@ -32,8 +32,6 @@ static const char *kFragmentShaderSrc =
 	"varying vec2 vUV;\n"
 	"void main() {\n"
 	"    vec4 c = texture2D(uTex, vUV).bgra;\n"
-	"    if (c.a < 0.004 && (c.r > 0.004 || c.g > 0.004 || c.b > 0.004))\n"
-	"        c.a = 1.0;\n"
 	"    float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;\n"
 	"    vec3 baseRgb = (c.a > 0.004 && c.a < 0.996) ? clamp(c.rgb / c.a, 0.0, 1.0) : c.rgb;\n"
 	"    vec3 rgb = clamp(baseRgb + vec3(dither), 0.0, 1.0);\n"
