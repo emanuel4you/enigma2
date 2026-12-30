@@ -83,6 +83,21 @@ int eLabel::event(int event, void* data, void* data2) {
 			int posX = m_padding.x();
 			int posY = m_padding.y();
 
+			const int cRad = getCornerRadius();
+			if (cRad > 0)
+			{
+				if (!(flags & (gPainter::RT_VALIGN_CENTER | gPainter::RT_VALIGN_BOTTOM)))
+					flags |= gPainter::RT_VALIGN_CENTER;
+				if (flags & gPainter::RT_HALIGN_CENTER)
+				{
+					const int cEdges = getCornerRadiusEdges() & 15;
+					if (cEdges == 10)
+						posX += cRad / 2;
+					else if (cEdges == 5)
+						posX -= cRad / 2;
+				}
+			}
+
 			// visible area (account for left/top + right/bottom padding)
 			int visibleW = size().width() - m_padding.x() - m_padding.width();
 			int visibleH = size().height() - m_padding.y() - m_padding.height();
