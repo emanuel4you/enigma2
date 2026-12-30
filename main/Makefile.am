@@ -50,7 +50,7 @@ enigma2_LDADD = \
 	@LIBHIACCEL_LIBS@ \
 	@SWSCALE_LIBS@ \
 	@LIBATOMIC_LIBS@ \
-	-ltuxtxt32bpp -lEGL -lGLESv2 -lcrypt -lrt -ldl
+	-ltuxtxt32bpp -lEGL -lGLESv2 -lavformat -lavcodec -lswscale -lavutil -lcrypt -lrt -ldl
 
 enigma2_LDFLAGS = -rdynamic -Wl,--export-dynamic
 
