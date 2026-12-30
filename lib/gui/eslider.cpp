@@ -285,6 +285,11 @@ int eSlider::event(int event, void *data, void *data2)
 					root = root->getParent();
 					absP += root->position();
 				}
+				if (barCol.r == 255 && barCol.g == 255 && barCol.b == 255)
+				{
+					gRGB sCol = style->getColor(eWindowStyleSkinned::colSliderForeground);
+					barCol = (sCol.r != 255 || sCol.g != 255 || sCol.b != 255) ? gRGB(sCol.r, sCol.g, sCol.b) : gRGB(0x60, 0x7d, 0x8a);
+				}
 				eRect rFill = m_currently_filled.extends;
 				if (rFill.width() < s.height())
 					rFill.setWidth(s.height());
