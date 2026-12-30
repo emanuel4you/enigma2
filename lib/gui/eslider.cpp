@@ -167,7 +167,7 @@ int eSlider::event(int event, void *data, void *data2)
 			? static_cast<int>((static_cast<int64_t>(m_value - m_min) * s.width()) / (m_max - m_min))
 			: m_currently_filled.extends.width();
 
-		if (s.height() > 0 && s.height() <= 36 && m_orientation == orHorizontal && !m_foreground_gradient_set && !m_background_gradient_set)
+		if (s.height() > 0 && s.height() <= 36 && m_orientation == orHorizontal)
 		{
 			eWidget *root = this;
 			ePoint absP = position();
@@ -365,10 +365,9 @@ int eSlider::event(int event, void *data, void *data2)
 
 		const int cornerRadius = getCornerRadius();
 
-		if (cornerRadius || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
+		if (cornerRadius || (size().height() > 0 && size().height() <= 36) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
 		{
-			invalidate(old_currently_filled);
-			invalidate(m_currently_filled);
+			invalidate();
 		}
 		else
 		{

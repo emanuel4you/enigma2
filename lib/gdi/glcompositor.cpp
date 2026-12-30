@@ -632,6 +632,10 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 			drawRoundedRect(cmd);
 	}
 
+	for (const gGLRectCmd &cmd : fgRects)
+		drawRoundedRect(cmd);
+
+
 	for (const gGLRectCmd &cmd : m_frame_rects)
 		drawRoundedRect(cmd);
 
@@ -657,10 +661,6 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 			drawQuad(tile.tex, dx, dy, dw, dh, layer.alpha);
 		}
 	}
-
-	for (const gGLRectCmd &cmd : fgRects)
-		drawRoundedRect(cmd);
-
 
 	if (swap)
 		eglSwapBuffers(m_display, m_surface);
