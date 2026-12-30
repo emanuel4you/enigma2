@@ -194,7 +194,42 @@ int eSlider::event(int event, void *data, void *data2)
 					rect.setHeight(size().height() - m_slider_border_width * 2);
 				else
 					rect.setWidth(size().width() - m_slider_border_width * 2);
-				painter.drawRectangle(rect);
+				if (gGLCompositor::getInstance()->isActive() && cornerRadius > 0 && !m_foreground_gradient_set && !m_background_gradient_set)
+				{
+					eWidget *root = this;
+					ePoint absP = position();
+					while (root->m_parent)
+					{
+						root = root->m_parent;
+						absP += root->position();
+					}
+					if (m_have_background_color)
+					{
+						gGLRectCmd bgCmd;
+						bgCmd.rect = eRect(absP, size());
+						bgCmd.radius = static_cast<float>(cornerRadius);
+						bgCmd.cornerEdges = getCornerRadiusEdges();
+						bgCmd.zOrder = m_z_position;
+						bgCmd.alpha = 1.0f;
+						bgCmd.numColors = 1;
+						bgCmd.color0 = m_background_color;
+						gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
+					}
+					if (rect.width() > 0 && rect.height() > 0)
+					{
+						gGLRectCmd fgCmd;
+						fgCmd.rect = eRect(absP + rect.topLeft(), rect.size());
+						fgCmd.radius = static_cast<float>(cornerRadius);
+						fgCmd.cornerEdges = getCornerRadiusEdges();
+						fgCmd.zOrder = m_z_position + 1;
+						fgCmd.alpha = 1.0f;
+						fgCmd.numColors = 1;
+						fgCmd.color0 = m_have_foreground_color ? m_foreground_color : style->getColor(m_scrollbar ? eWindowStyleSkinned::colScrollbarForeground : eWindowStyleSkinned::colSliderForeground);
+						gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
+					}
+				}
+				else
+					painter.drawRectangle(rect);
 			}
 			else
 			{
