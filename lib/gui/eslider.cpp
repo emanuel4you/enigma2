@@ -243,33 +243,36 @@ int eSlider::event(int event, void *data, void *data2)
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 
-			if (gGLCompositor::getInstance()->isActive() && m_pixmap && m_pixmap->surface && (m_pixmap->surface->bpp == 32 || (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)) && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
+			if (m_pixmap && m_currently_filled.extends.width() > 0 && s.height() > 0 && s.height() <= 36)
 			{
-				const int my = m_pixmap->size().height() / 2;
-				const int w = m_pixmap->size().width();
-				const uint8_t *row = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
 				gRGB barCol(0x60, 0x7d, 0x8a);
-				if (m_pixmap->surface->bpp == 32)
+				if (m_pixmap->surface && m_pixmap->surface->data)
 				{
-					for (int x = w / 2; x >= 0; --x)
+					const int my = m_pixmap->size().height() / 2;
+					const int w = m_pixmap->size().width();
+					const uint8_t *row = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
+					if (m_pixmap->surface->bpp == 32)
 					{
-						const uint8_t *px = row + x * 4;
-						if (px[3] <= 15)
+						for (int x = w / 2; x >= 0; --x)
 						{
-							barCol = gRGB(px[2], px[1], px[0]);
-							break;
+							const uint8_t *px = row + x * 4;
+							if (px[3] <= 15 && (px[0] != 255 || px[1] != 255 || px[2] != 255))
+							{
+								barCol = gRGB(px[2], px[1], px[0]);
+								break;
+							}
 						}
 					}
-				}
-				else
-				{
-					for (int x = w / 2; x >= 0; --x)
+					else if (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)
 					{
-						gRGB c = m_pixmap->surface->clut.data[row[x]];
-						if (c.a <= 15)
+						for (int x = w / 2; x >= 0; --x)
 						{
-							barCol = gRGB(c.r, c.g, c.b);
-							break;
+							gRGB c = m_pixmap->surface->clut.data[row[x]];
+							if (c.a <= 15 && (c.r != 255 || c.g != 255 || c.b != 255))
+							{
+								barCol = gRGB(c.r, c.g, c.b);
+								break;
+							}
 						}
 					}
 				}
@@ -280,12 +283,6 @@ int eSlider::event(int event, void *data, void *data2)
 					root = root->getParent();
 					absP += root->position();
 				}
-				eDebug("[eSlider-DBG] size=%dx%d bpp=%d sampled=#%02x%02x%02x fill=%d,%d %dx%d",
-					s.width(), s.height(), m_pixmap->surface->bpp, barCol.r, barCol.g, barCol.b,
-					m_currently_filled.extends.left(), m_currently_filled.extends.top(),
-					m_currently_filled.extends.width(), m_currently_filled.extends.height());
-				if (barCol.r == 255 && barCol.g == 255 && barCol.b == 255)
-					barCol = gRGB(0x60, 0x7d, 0x8a);
 				eRect rFill = m_currently_filled.extends;
 				if (rFill.width() < s.height())
 					rFill.setWidth(s.height());
