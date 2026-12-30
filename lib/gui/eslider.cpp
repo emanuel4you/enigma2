@@ -190,7 +190,7 @@ int eSlider::event(int event, void *data, void *data2)
 				if (m_pixmap->surface->bpp == 32)
 				{
 					// Transparente Ecke (0,0) = *_radius.svg -> abgerundete Enden!
-					if (row0[3] > 128)
+					if (row0[3] < 128)
 						roundCaps = true;
 					for (int x = pw / 2; x >= 0; --x)
 					{
