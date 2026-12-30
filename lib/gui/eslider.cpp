@@ -252,7 +252,7 @@ int eSlider::event(int event, void *data, void *data2)
 			}
 			else
 			{
-				gGLCompositor::getInstance()->removeLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL);
+				gGLRectCmd fgCmd{}; fgCmd.alpha = 0.0f; gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
 			}
 		}
 		else if (!m_pixmap)
