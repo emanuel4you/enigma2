@@ -196,12 +196,7 @@ int eSlider::event(int event, void *data, void *data2)
 					rect.setWidth(size().width() - m_slider_border_width * 2);
 				if (gGLCompositor::getInstance()->isActive() && cornerRadius > 0 && !m_foreground_gradient_set && !m_background_gradient_set)
 				{
-					if (barCol.r == 255 && barCol.g == 255 && barCol.b == 255)
-				{
-					gRGB sCol = style->getColor(eWindowStyleSkinned::colSliderForeground);
-					barCol = (sCol.r != 255 || sCol.g != 255 || sCol.b != 255) ? gRGB(sCol.r, sCol.g, sCol.b) : gRGB(0x60, 0x7d, 0x8a);
-				}
-				eWidget *root = this;
+					eWidget *root = this;
 					ePoint absP = position();
 					while (root->getParent())
 					{
