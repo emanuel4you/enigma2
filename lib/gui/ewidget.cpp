@@ -464,6 +464,8 @@ int eWidget::event(int event, void *data, void *data2)
 				{
 					if (isTopScreen)
 						return 0;
+					if (isTopScreen)
+						return 0;
 					ePtr<eWindowStyle> style;
 					if (!getStyle(style))
 						style->paintBackground(painter, ePoint(0, 0), size());

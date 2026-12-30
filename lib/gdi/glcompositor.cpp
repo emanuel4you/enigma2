@@ -661,6 +661,7 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	for (const gGLRectCmd &cmd : fgRects)
 		drawRoundedRect(cmd);
 
+
 	if (swap)
 		eglSwapBuffers(m_display, m_surface);
 	eglMakeCurrent(m_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
