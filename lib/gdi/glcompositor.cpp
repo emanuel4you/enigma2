@@ -613,21 +613,29 @@ void gGLCompositor::compositeLayers(const std::vector<gGLLayer> &layers, bool sw
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+	std::vector<gGLRectCmd> bgRects, fgRects;
 	auto qit = m_widget_rects.find(1);
 	if (qit != m_widget_rects.end() && !qit->second.empty())
 	{
-		std::vector<gGLRectCmd> sorted;
-		sorted.reserve(qit->second.size());
 		for (const auto &kv : qit->second)
-			sorted.push_back(kv.second);
-		std::sort(sorted.begin(), sorted.end(), [](const gGLRectCmd &a, const gGLRectCmd &b) {
+		{
+			if (kv.second.zOrder < 0)
+				bgRects.push_back(kv.second);
+			else
+				fgRects.push_back(kv.second);
+		}
+		auto cmpRect = [](const gGLRectCmd &a, const gGLRectCmd &b) {
 			if (a.zOrder != b.zOrder) return a.zOrder < b.zOrder;
 			return a.seq < b.seq;
-		});
-		for (const gGLRectCmd &cmd : sorted)
+		};
+		std::sort(bgRects.begin(), bgRects.end(), cmpRect);
+		std::sort(fgRects.begin(), fgRects.end(), cmpRect);
+		for (const gGLRectCmd &cmd : bgRects)
 			drawRoundedRect(cmd);
 	}
 
+	for (const gGLRectCmd &cmd : fgRects)
+		drawRoundedRect(cmd);
 	for (const gGLRectCmd &cmd : m_frame_rects)
 		drawRoundedRect(cmd);
 
