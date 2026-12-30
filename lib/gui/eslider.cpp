@@ -231,30 +231,6 @@ int eSlider::event(int event, void *data, void *data2)
 				else
 					painter.drawRectangle(rect);
 			}
-			else if (s.height() > 0 && s.height() <= 36 && m_currently_filled.extends.width() > 0)
-			{
-				eWidget *root = this;
-				ePoint absP = position();
-				while (root->getParent())
-				{
-					root = root->getParent();
-					absP += root->position();
-				}
-				eRect rFill = (m_currently_filled.extends.width() > 0)
-					? m_currently_filled.extends
-					: eRect(0, 0, directFillW, s.height());
-				if (rFill.width() < s.height())
-					rFill.setWidth(s.height());
-				gGLRectCmd fgCmd;
-				fgCmd.rect = eRect(absP + rFill.topLeft(), rFill.size());
-				fgCmd.radius = static_cast<float>(s.height()) * 0.5f;
-				fgCmd.cornerEdges = 15;
-				fgCmd.zOrder = 1;
-				fgCmd.alpha = 1.0f;
-				fgCmd.numColors = 1;
-				fgCmd.color0 = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
-				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
-			}
 			else
 			{
 				if (m_have_foreground_color)
@@ -310,7 +286,9 @@ int eSlider::event(int event, void *data, void *data2)
 					root = root->getParent();
 					absP += root->position();
 				}
-				eRect rFill = m_currently_filled.extends;
+				eRect rFill = (m_currently_filled.extends.width() > 0)
+					? m_currently_filled.extends
+					: eRect(0, 0, directFillW, s.height());
 				if (rFill.width() < s.height())
 					rFill.setWidth(s.height());
 				gGLRectCmd fgCmd;
