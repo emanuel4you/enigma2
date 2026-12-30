@@ -198,9 +198,9 @@ int eSlider::event(int event, void *data, void *data2)
 				{
 					eWidget *root = this;
 					ePoint absP = position();
-					while (root->m_parent)
+					while (root->getParent())
 					{
-						root = root->m_parent;
+						root = root->getParent();
 						absP += root->position();
 					}
 					if (m_have_background_color)
@@ -209,7 +209,7 @@ int eSlider::event(int event, void *data, void *data2)
 						bgCmd.rect = eRect(absP, size());
 						bgCmd.radius = static_cast<float>(cornerRadius);
 						bgCmd.cornerEdges = getCornerRadiusEdges();
-						bgCmd.zOrder = m_z_position;
+						bgCmd.zOrder = getZPosition();
 						bgCmd.alpha = 1.0f;
 						bgCmd.numColors = 1;
 						bgCmd.color0 = m_background_color;
@@ -221,7 +221,7 @@ int eSlider::event(int event, void *data, void *data2)
 						fgCmd.rect = eRect(absP + rect.topLeft(), rect.size());
 						fgCmd.radius = static_cast<float>(cornerRadius);
 						fgCmd.cornerEdges = getCornerRadiusEdges();
-						fgCmd.zOrder = m_z_position + 1;
+						fgCmd.zOrder = getZPosition() + 1;
 						fgCmd.alpha = 1.0f;
 						fgCmd.numColors = 1;
 						fgCmd.color0 = m_have_foreground_color ? m_foreground_color : style->getColor(m_scrollbar ? eWindowStyleSkinned::colScrollbarForeground : eWindowStyleSkinned::colSliderForeground);
