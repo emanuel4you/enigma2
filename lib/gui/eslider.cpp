@@ -266,7 +266,7 @@ int eSlider::event(int event, void *data, void *data2)
 					for (int x = w / 2; x >= 0; --x)
 					{
 						gRGB c = m_pixmap->surface->clut.data[row[x]];
-						if (c.a == 0 || c.a >= 240)
+						if (c.a <= 15)
 						{
 							barCol = gRGB(c.r, c.g, c.b);
 							break;
