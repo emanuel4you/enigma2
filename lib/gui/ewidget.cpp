@@ -456,6 +456,7 @@ int eWidget::event(int event, void *data, void *data2)
 				}
 				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), cmd);
 				drawborder = false;
+				return 0;
 			}
 			else
 			{

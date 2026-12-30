@@ -56,6 +56,7 @@ class FrontendInfo(Converter):
 				"AGC": self.AGC,
 				"BER": self.BER,
 				"NUMBER": self.SLOT_NUMBER,
+				"INPUT": self.INPUT,
 				"SNR": self.SNR,
 				"SNRStream": self.SNR_STREAM,
 				"SNRdB": self.SNRdB,
