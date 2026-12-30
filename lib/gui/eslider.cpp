@@ -254,7 +254,7 @@ int eSlider::event(int event, void *data, void *data2)
 					for (int x = w / 2; x >= 0; --x)
 					{
 						const uint8_t *px = row + x * 4;
-						if (px[3] >= 240)
+						if (px[3] <= 15)
 						{
 							barCol = gRGB(px[2], px[1], px[0]);
 							break;
