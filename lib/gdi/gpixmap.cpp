@@ -2430,9 +2430,9 @@ void gPixmap::blit(const gPixmap& src, const eRect& _pos, const gRegion& clip, i
 
 					uint16_t rgb565 =
 #if BYTE_ORDER == LITTLE_ENDIAN
-						bswap_16(((icol & 0xFF) >> 3) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF0000) >> 19));
+						(((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
 #else
-						((icol & 0xFF) >> 3) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF0000) >> 19);
+						(((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
 #endif
 
 					if (c.a >= 0x80) // big alpha > transparent
@@ -2519,9 +2519,9 @@ void gPixmap::blit(const gPixmap& src, const eRect& _pos, const gRegion& clip, i
 							uint8_t b = icol & 0xFF;
 
 #if BYTE_ORDER == LITTLE_ENDIAN
-							*dstp++ = bswap_16((b >> 3) << 11 | (g >> 2) << 5 | (r >> 3));
+							*dstp++ = ((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
 #else
-							*dstp++ = (b >> 3) << 11 | (g >> 2) << 5 | (r >> 3);
+							*dstp++ = (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3);
 #endif
 						}
 					}
@@ -2538,9 +2538,9 @@ void gPixmap::blit(const gPixmap& src, const eRect& _pos, const gRegion& clip, i
 						}
 
 #if BYTE_ORDER == LITTLE_ENDIAN
-						*dstp++ = bswap_16((b >> 3) << 11 | (g >> 2) << 5 | (r >> 3));
+						*dstp++ = ((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
 #else
-						*dstp++ = (b >> 3) << 11 | (g >> 2) << 5 | (r >> 3);
+						*dstp++ = (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3);
 #endif
 					}
 				}

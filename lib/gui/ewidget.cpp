@@ -183,11 +183,13 @@ static void removeWidgetTreeFromGL(eWidget *w)
 	if (!w)
 		return;
 	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(w));
+	for (ePtrList<eWidget>::iterator i(w->m_childs.begin()); i != w->m_childs.end(); ++i)
+		removeWidgetTreeFromGL(*i);
 }
 
 void eWidget::hide()
 {
-	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
+	removeWidgetTreeFromGL(this);
 	/* TODO: when hiding an upper level widget, widgets get hidden but keep the */
 	/* wVisShow flag (because when the widget is shown again, the widgets must */
 	/* become visible again. */
