@@ -1215,9 +1215,9 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 					}
 #undef BLEND
 #if BYTE_ORDER == LITTLE_ENDIAN
-					lookup16_normal[i] = bswap_16(((db >> 3) << 11) | ((dg >> 2) << 5) | (dr >> 3));
+					lookup16_normal[i] = bswap_16(((dr >> 3) << 11) | ((dg >> 2) << 5) | (db >> 3));
 #else
-					lookup16_normal[i] = ((db >> 3) << 11) | ((dg >> 2) << 5) | (dr >> 3);
+					lookup16_normal[i] = ((dr >> 3) << 11) | ((dg >> 2) << 5) | (db >> 3);
 #endif
 					da ^= 0xFF;
 				}

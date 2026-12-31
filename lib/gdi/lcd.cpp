@@ -565,22 +565,7 @@ void eDBoxLCD::update()
 				}
 				ret = write(lcdfd, gb_buffer, _stride * res.height());
 #else
-				{
-				int total_bytes = _stride * res.height();
-				std::vector<uint8_t> rgb565_buf(total_bytes);
-				const uint16_t *src16 = reinterpret_cast<const uint16_t *>(_buffer);
-				uint16_t *dst16 = reinterpret_cast<uint16_t *>(rgb565_buf.data());
-				int count = total_bytes / 2;
-				for (int i = 0; i < count; ++i)
-				{
-					uint16_t v = __builtin_bswap16(src16[i]);
-					uint16_t r = v & 0x001F;
-					uint16_t g = v & 0x07E0;
-					uint16_t b = (v >> 11) & 0x001F;
-					dst16[i] = uint16_t((r << 11) | g | b);
-				}
-				ret = write(lcdfd, rgb565_buf.data(), total_bytes);
-			}
+				ret = write(lcdfd, _buffer, _stride * res.height());
 #endif
 			}
 		}
