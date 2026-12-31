@@ -196,7 +196,7 @@ int fbClass::showConsole(int state)
 		{
 			eDebug("[fb] setting /dev/tty0 status failed.");
 		}
-		close(fbFd);
+		close(fd);
 	}
 	return 0;
 }

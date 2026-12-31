@@ -163,19 +163,23 @@ int eSlider::event(int event, void *data, void *data2)
 		}
 
 
-		const int directFillW = (m_max > m_min && m_value > m_min && m_orientation == orHorizontal)
-			? static_cast<int>((static_cast<int64_t>(m_value - m_min) * s.width()) / (m_max - m_min))
-			: m_currently_filled.extends.width();
-
-		if (s.height() > 0 && s.height() <= 36 && m_orientation == orHorizontal)
+		eWidget *root = this;
+		ePoint absP = position();
+		while (root->getParent())
 		{
-			eWidget *root = this;
-			ePoint absP = position();
-			while (root->getParent())
-			{
-				root = root->getParent();
-				absP += root->position();
-			}
+			root = root->getParent();
+			absP += root->position();
+		}
+		const bool isTV = (root->size().width() > 400);
+		const bool isHoriz = (m_orientation == orHorizontal);
+		const int span = isHoriz ? s.width() : s.height();
+		const int thickness = isHoriz ? s.height() : s.width();
+		const int directFill = (m_max > m_min && m_value > m_min)
+			? static_cast<int>((static_cast<int64_t>(m_value - m_min) * span) / (m_max - m_min))
+			: (isHoriz ? m_currently_filled.extends.width() : m_currently_filled.extends.height());
+
+		if (isTV && thickness > 0 && thickness <= 48 && (m_orientation == orHorizontal || m_orientation == orVertical))
+		{
 
 			bool roundCaps = (cornerRadius > 0);
 			gRGB barCol = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
@@ -195,7 +199,7 @@ int eSlider::event(int event, void *data, void *data2)
 					for (int x = pw / 2; x >= 0; --x)
 					{
 						const uint8_t *px = rowM + x * 4;
-						if (px[3] <= 15 && (px[0] != 255 || px[1] != 255 || px[2] != 255))
+						if (px[3] > 128)
 						{
 							barCol = gRGB(px[2], px[1], px[0]);
 							break;
@@ -209,7 +213,7 @@ int eSlider::event(int event, void *data, void *data2)
 					for (int x = pw / 2; x >= 0; --x)
 					{
 						gRGB c = m_pixmap->surface->clut.data[rowM[x]];
-						if (c.a <= 15 && (c.r != 255 || c.g != 255 || c.b != 255))
+						if (c.a < 128)
 						{
 							barCol = gRGB(c.r, c.g, c.b);
 							break;
@@ -218,7 +222,7 @@ int eSlider::event(int event, void *data, void *data2)
 				}
 			}
 
-			const float rad = roundCaps ? (cornerRadius > 0 ? static_cast<float>(cornerRadius) : static_cast<float>(s.height()) * 0.5f) : 0.0f;
+			const float rad = roundCaps ? (cornerRadius > 0 ? static_cast<float>(cornerRadius) : static_cast<float>(thickness) * 0.5f) : 0.0f;
 
 			if (m_have_background_color)
 			{
@@ -233,15 +237,18 @@ int eSlider::event(int event, void *data, void *data2)
 				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
 			}
 
-			int fillW = (m_currently_filled.extends.width() > 0) ? m_currently_filled.extends.width() : directFillW;
-			if (fillW > 0)
+			int curExt = isHoriz ? m_currently_filled.extends.width() : m_currently_filled.extends.height();
+			int fillLen = (curExt > 0) ? curExt : directFill;
+			if (fillLen > 0)
 			{
-				if (roundCaps && fillW < s.height())
-					fillW = s.height();
-				if (fillW > s.width())
-					fillW = s.width();
+				if (roundCaps && fillLen < thickness)
+					fillLen = thickness;
+				if (fillLen > span)
+					fillLen = span;
 				gGLRectCmd fgCmd;
-				fgCmd.rect = eRect(absP, eSize(fillW, s.height()));
+				fgCmd.rect = isHoriz
+					? eRect(absP, eSize(fillLen, s.height()))
+					: eRect(ePoint(absP.x(), absP.y() + s.height() - fillLen), eSize(s.width(), fillLen));
 				fgCmd.radius = rad;
 				fgCmd.cornerEdges = 15;
 				fgCmd.zOrder = 1;
@@ -365,7 +372,7 @@ int eSlider::event(int event, void *data, void *data2)
 
 		const int cornerRadius = getCornerRadius();
 
-		if (cornerRadius || (size().height() > 0 && size().height() <= 36) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
+		if (cornerRadius || (std::min(size().width(), size().height()) > 0 && std::min(size().width(), size().height()) <= 48) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
 		{
 			invalidate();
 			if (getParent())
