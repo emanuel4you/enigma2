@@ -269,7 +269,7 @@ void gPixmap::fill(const gRegion &region, const gColor &color)
 			else
 				icol = 0x10101 * color;
 #if BYTE_ORDER == LITTLE_ENDIAN
-			uint16_t col = bswap_16(((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
+			uint16_t col = (((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
 #else
 			uint16_t col = ((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3);
 #endif
@@ -389,7 +389,7 @@ void gPixmap::fill(const gRegion &region, const gRGB &color)
 		{
 			uint32_t icol = color.argb();
 #if BYTE_ORDER == LITTLE_ENDIAN
-			uint16_t col = bswap_16(((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
+			uint16_t col = (((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3));
 #else
 			uint16_t col = ((icol & 0xFF0000) >> 19) << 11 | ((icol & 0xFF00) >> 10) << 5 | ((icol & 0xFF) >> 3);
 #endif
@@ -2500,7 +2500,7 @@ void gPixmap::blit(const gPixmap& src, const eRect& _pos, const gRegion& clip, i
 							b = ((b - bg_b) * a) / 255 + bg_b;
 
 #if BYTE_ORDER == LITTLE_ENDIAN
-							*dstp++ = bswap_16((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+							*dstp++ = ((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
 #else
 							*dstp++ = (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3);
 #endif

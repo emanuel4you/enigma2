@@ -473,8 +473,8 @@ void gFBDC::setResolution(int xres, int yres, int bpp)
 		surface.data = base_addr;
 	}
 
-	for (int y=0; y<yres; y++) // make whole screen transparent
-		memset(fb->lfb+ y * xres * 4, 0x00, xres * 4);
+	if (fb->lfb && fb->Available() > 0)
+		memset(fb->lfb, 0x00, fb->Available());
 
 	surface.data_phys = base_phys;
 
