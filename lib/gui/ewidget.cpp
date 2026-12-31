@@ -178,18 +178,9 @@ void eWidget::show()
 		m_stack->invalidateChilds();
 }
 
-static void removeWidgetTreeFromGL(eWidget *w)
-{
-	if (!w)
-		return;
-	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(w));
-	for (ePtrList<eWidget>::iterator i(w->m_childs.begin()); i != w->m_childs.end(); ++i)
-		removeWidgetTreeFromGL(*i);
-}
-
 void eWidget::hide()
 {
-	removeWidgetTreeFromGL(this);
+	gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 	/* TODO: when hiding an upper level widget, widgets get hidden but keep the */
 	/* wVisShow flag (because when the widget is shown again, the widgets must */
 	/* become visible again. */
@@ -544,6 +535,8 @@ void eWidget::setFocus(eWidget *focus)
 
 void eWidget::notifyShowHide()
 {
+	if (!isVisible())
+		gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
 	event(evtParentVisibilityChanged);
 	for (ePtrList<eWidget>::iterator i(m_childs.begin()); i != m_childs.end(); ++i)
 		i->notifyShowHide();
