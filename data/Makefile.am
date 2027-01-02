@@ -13,6 +13,7 @@ dist_pkgdata_DATA = \
 	setup.xml \
 	skin_subtitles.xml \
 	startwizard.xml \
+	defaultwizard.xml \
 	videowizard.xml \
 	wizardlanguage.xml \
 	freesat.t1 \
