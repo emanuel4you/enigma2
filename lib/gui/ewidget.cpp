@@ -416,9 +416,16 @@ int eWidget::event(int event, void *data, void *data2)
 			const int r = getCornerRadius();
 			const bool isTopScreen = (!m_parent);
 			const bool hasVisibleBg = (m_have_background_color && r > 0);
-			eWidget *chkRoot = this;
-			while (chkRoot->m_parent) chkRoot = chkRoot->m_parent;
-			if (!(chkRoot->size().width() == 240 && chkRoot->size().height() == 80) && (r || m_gradient_set || hasVisibleBg))
+			if (r > 0 || m_gradient_set)
+			{
+				if (r > 0)
+					painter.setRadius(r, m_cornerRadiusEdges ? m_cornerRadiusEdges : RADIUS_ALL);
+				if (drawborder)
+					painter.setBorder(m_border_color, m_border_width);
+				painter.drawRectangle(eRect(ePoint(0, 0), size()), true);
+				drawborder = false;
+			}
+			else if (false)
 			{
 				eWidget *root = this;
 				ePoint absP = position();
