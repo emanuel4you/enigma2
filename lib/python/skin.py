@@ -1165,7 +1165,7 @@ def collectAttributes(skinAttributes, node, context, skinPath=None, ignore=(), f
 					if newValue.strip().isdigit():
 						skinAttributes.append(("selectionRadius", str(max(1, int(newValue.strip()) // 2))))
 				case "backgroundColor":
-					if newValue == "gradient":
+					if newValue == "gradient" and "gradient" not in colors:
 						skinAttributes.append(("backgroundColor", "listbg"))
 					else:
 						skinAttributes.append((attrib, newValue))
@@ -1453,9 +1453,12 @@ class AttributeParser:
 			sz = self.guiObject.size()
 			w, h = sz.width(), sz.height()
 			if w > 0 and h > 0:
-				if hasattr(self.guiObject, "setScale"):
-					if hasattr(self.guiObject, "setScale"): self.guiObject.setScale(1)
-				return
+				if hasattr(self.guiObject, "setAlphatest"):
+					self.guiObject.setAlphatest(2)
+				px = _loadPixmapSized(path, self.desktop, True, w, h)
+				if px is not None:
+					self.guiObject.setPixmap(px)
+					return
 		if hasattr(self.guiObject, "setAlphatest"):
 			self.guiObject.setAlphatest(2)
 		self.guiObject.setPixmap(parsePixmap(value, self.desktop))
