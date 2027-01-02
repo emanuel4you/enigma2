@@ -219,7 +219,7 @@ int eSlider::event(int event, void *data, void *data2)
 					: eRect(0, s.height() - fillLen, s.width(), fillLen);
 				painter.setBackgroundColor(barCol);
 				painter.setRadius(rad, RADIUS_ALL);
-				painter.drawRectangle(fgRect);
+				painter.drawRectangle(fgRect, true);
 				painter.setRadius(0, 0);
 			}
 		}
