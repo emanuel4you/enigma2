@@ -163,14 +163,6 @@ int eSlider::event(int event, void *data, void *data2)
 		}
 
 
-		eWidget *root = this;
-		ePoint absP = position();
-		while (root->getParent())
-		{
-			root = root->getParent();
-			absP += root->position();
-		}
-		const bool isTV = (!(root->size().width() == 240 && root->size().height() == 80));
 		const bool isHoriz = (m_orientation == orHorizontal);
 		const int span = isHoriz ? s.width() : s.height();
 		const int thickness = isHoriz ? s.height() : s.width();
@@ -178,10 +170,9 @@ int eSlider::event(int event, void *data, void *data2)
 			? static_cast<int>((static_cast<int64_t>(std::max(m_min, std::min(m_max, m_value)) - m_min) * span) / (m_max - m_min))
 			: 0;
 
-		if (!m_scrollbar && isTV && thickness >= 4 && thickness <= 48 && span > thickness && (m_orientation == orHorizontal || m_orientation == orVertical))
+		if (!m_scrollbar && thickness >= 4 && thickness <= 48 && span > thickness && (m_orientation == orHorizontal || m_orientation == orVertical))
 		{
-
-			bool roundCaps = true;
+			const int rad = cornerRadius > 0 ? cornerRadius : (thickness / 2);
 			gRGB barCol = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
 
 			if (m_pixmap && m_pixmap->surface && m_pixmap->surface->data)
@@ -189,13 +180,9 @@ int eSlider::event(int event, void *data, void *data2)
 				const int pw = m_pixmap->size().width();
 				const int ph = m_pixmap->size().height();
 				const int my = ph / 2;
-				const uint8_t *row0 = static_cast<const uint8_t *>(m_pixmap->surface->data);
-				const uint8_t *rowM = row0 + my * m_pixmap->surface->stride;
+				const uint8_t *rowM = static_cast<const uint8_t *>(m_pixmap->surface->data) + my * m_pixmap->surface->stride;
 				if (m_pixmap->surface->bpp == 32)
 				{
-					// Transparente Ecke (0,0) = *_radius.svg -> abgerundete Enden!
-					if (row0[3] < 128)
-						roundCaps = true;
 					for (int x = pw / 2; x >= 0; --x)
 					{
 						const uint8_t *px = rowM + x * 4;
@@ -208,8 +195,6 @@ int eSlider::event(int event, void *data, void *data2)
 				}
 				else if (m_pixmap->surface->bpp == 8 && m_pixmap->surface->clut.data)
 				{
-					if (m_pixmap->surface->clut.data[row0[0]].a > 128)
-						roundCaps = true;
 					for (int x = pw / 2; x >= 0; --x)
 					{
 						gRGB c = m_pixmap->surface->clut.data[rowM[x]];
@@ -222,43 +207,19 @@ int eSlider::event(int event, void *data, void *data2)
 				}
 			}
 
-			const float rad = roundCaps ? (cornerRadius > 0 ? static_cast<float>(cornerRadius) : static_cast<float>(thickness) * 0.5f) : 0.0f;
-
-			if (m_have_background_color)
-			{
-				gGLRectCmd bgCmd;
-				bgCmd.rect = eRect(absP, s);
-				bgCmd.radius = rad;
-				bgCmd.cornerEdges = 15;
-				bgCmd.zOrder = 0;
-				bgCmd.alpha = 1.0f;
-				bgCmd.numColors = 1;
-				bgCmd.color0 = m_background_color;
-				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
-			}
-
 			int fillLen = directFill;
 			if (fillLen > 0)
 			{
-				if (roundCaps && fillLen < thickness)
+				if (fillLen < thickness)
 					fillLen = thickness;
 				if (fillLen > span)
 					fillLen = span;
-				gGLRectCmd fgCmd;
-				fgCmd.rect = isHoriz
-					? eRect(absP, eSize(fillLen, s.height()))
-					: eRect(ePoint(absP.x(), absP.y() + s.height() - fillLen), eSize(s.width(), fillLen));
-				fgCmd.radius = rad;
-				fgCmd.cornerEdges = 15;
-				fgCmd.zOrder = 1;
-				fgCmd.alpha = 1.0f;
-				fgCmd.numColors = 1;
-				fgCmd.color0 = barCol;
-				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
-			}
-			else
-			{
-				gGLRectCmd fgCmd{}; fgCmd.alpha = 0.0f; gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this) ^ 1ULL, fgCmd);
+				eRect fgRect = isHoriz
+					? eRect(0, 0, fillLen, s.height())
+					: eRect(0, s.height() - fillLen, s.width(), fillLen);
+				painter.setBackgroundColor(barCol);
+				painter.setRadius(rad, RADIUS_ALL);
+				painter.drawRectangle(fgRect);
 			}
 		}
 		else if (!m_pixmap)
