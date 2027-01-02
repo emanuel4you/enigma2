@@ -217,9 +217,15 @@ int eSlider::event(int event, void *data, void *data2)
 				eRect fgRect = isHoriz
 					? eRect(0, 0, fillLen, s.height())
 					: eRect(0, s.height() - fillLen, s.width(), fillLen);
+				if (m_have_background_color)
+				{
+					painter.setBackgroundColor(m_background_color);
+					painter.setRadius(rad, RADIUS_ALL);
+					painter.drawRectangle(eRect(0, 0, s.width(), s.height()));
+				}
 				painter.setBackgroundColor(barCol);
 				painter.setRadius(rad, RADIUS_ALL);
-				painter.drawRectangle(fgRect, true);
+				painter.drawRectangle(fgRect);
 				painter.setRadius(0, 0);
 			}
 		}

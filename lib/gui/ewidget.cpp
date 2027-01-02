@@ -422,7 +422,7 @@ int eWidget::event(int event, void *data, void *data2)
 					painter.setRadius(r, m_cornerRadiusEdges ? m_cornerRadiusEdges : RADIUS_ALL);
 				if (drawborder)
 					painter.setBorder(m_border_color, m_border_width);
-				painter.drawRectangle(eRect(ePoint(0, 0), size()), r > 0 || m_gradient_set || m_alphaBlend);
+				painter.drawRectangle(eRect(ePoint(0, 0), size()), m_gradient_set || m_alphaBlend);
 				painter.setRadius(0, 0);
 				drawborder = false;
 			}
@@ -479,7 +479,7 @@ int eWidget::event(int event, void *data, void *data2)
 					{
 						if(drawborder)
 							painter.setBorder(m_border_color, m_border_width);
-						painter.drawRectangle(eRect(ePoint(0, 0), size()), r > 0 || m_gradient_set || m_alphaBlend);
+						painter.drawRectangle(eRect(ePoint(0, 0), size()), m_gradient_set || m_alphaBlend);
 				painter.setRadius(0, 0);
 						drawborder = false;
 					}
