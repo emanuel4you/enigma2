@@ -5,3 +5,4 @@ install_PYTHON = *.py \
 	LanguageSelection.py \
 	DefaultWizard.py \
 	StartWizard.py
+
