@@ -418,7 +418,7 @@ int eWidget::event(int event, void *data, void *data2)
 			const bool hasVisibleBg = false;
 			eWidget *chkRoot = this;
 			while (chkRoot->m_parent) chkRoot = chkRoot->m_parent;
-			if (chkRoot->size().width() > 400 && (r || m_gradient_set || hasVisibleBg))
+			if (!(chkRoot->size().width() == 240 && chkRoot->size().height() == 80) && (r || m_gradient_set || hasVisibleBg))
 			{
 				eWidget *root = this;
 				ePoint absP = position();

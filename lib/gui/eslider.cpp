@@ -170,7 +170,7 @@ int eSlider::event(int event, void *data, void *data2)
 			root = root->getParent();
 			absP += root->position();
 		}
-		const bool isTV = (root->size().width() > 400);
+		const bool isTV = (!(root->size().width() == 240 && root->size().height() == 80));
 		const bool isHoriz = (m_orientation == orHorizontal);
 		const int span = isHoriz ? s.width() : s.height();
 		const int thickness = isHoriz ? s.height() : s.width();
