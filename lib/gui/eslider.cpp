@@ -220,6 +220,7 @@ int eSlider::event(int event, void *data, void *data2)
 				painter.setBackgroundColor(barCol);
 				painter.setRadius(rad, RADIUS_ALL);
 				painter.drawRectangle(fgRect);
+				painter.setRadius(0, 0);
 			}
 		}
 		else if (!m_pixmap)

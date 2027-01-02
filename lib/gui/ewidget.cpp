@@ -423,6 +423,7 @@ int eWidget::event(int event, void *data, void *data2)
 				if (drawborder)
 					painter.setBorder(m_border_color, m_border_width);
 				painter.drawRectangle(eRect(ePoint(0, 0), size()), true);
+				painter.setRadius(0, 0);
 				drawborder = false;
 			}
 			else if (false)
@@ -479,6 +480,7 @@ int eWidget::event(int event, void *data, void *data2)
 						if(drawborder)
 							painter.setBorder(m_border_color, m_border_width);
 						painter.drawRectangle(eRect(ePoint(0, 0), size()), true);
+				painter.setRadius(0, 0);
 						drawborder = false;
 					}
 					else
