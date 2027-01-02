@@ -1,8 +1,8 @@
 installdir = $(pkglibdir)/python/Components/Converter
 
-install_PYTHON = SegmentedProgress.py \
-	InputDeviceInfo.py \
-	EventPosition.py \
-	EventList.py \
+install_PYTHON = *.py \
 	DreamboxModel.py \
-	*.py
+	EventList.py \
+	EventPosition.py \
+	InputDeviceInfo.py \
+	SegmentedProgress.py

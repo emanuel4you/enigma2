@@ -2,7 +2,7 @@ installdir = $(pkglibdir)/python/Components
 
 SUBDIRS = Sources Converter Renderer Addons
 
-install_PYTHON = TemplatedMultiContentComponent.py \
-	*.py \
+install_PYTHON = *.py \
+	TemplatedMultiContentComponent.py \
 	language_cache.py \
 	DreamInfoHandler.py

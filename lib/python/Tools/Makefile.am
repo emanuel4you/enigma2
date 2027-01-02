@@ -1,5 +1,5 @@
 installdir = $(pkglibdir)/python/Tools
 
-install_PYTHON = PiconResolver.py \
+install_PYTHON = *.py \
 	DreamboxHardware.py \
-	*.py
+	PiconResolver.py
