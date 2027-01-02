@@ -174,14 +174,14 @@ int eSlider::event(int event, void *data, void *data2)
 		const bool isHoriz = (m_orientation == orHorizontal);
 		const int span = isHoriz ? s.width() : s.height();
 		const int thickness = isHoriz ? s.height() : s.width();
-		const int directFill = (m_max > m_min && m_value > m_min)
-			? static_cast<int>((static_cast<int64_t>(m_value - m_min) * span) / (m_max - m_min))
-			: (isHoriz ? m_currently_filled.extends.width() : m_currently_filled.extends.height());
+		const int directFill = (m_max > m_min)
+			? static_cast<int>((static_cast<int64_t>(std::max(m_min, std::min(m_max, m_value)) - m_min) * span) / (m_max - m_min))
+			: 0;
 
-		if (isTV && thickness > 0 && thickness <= 48 && (m_orientation == orHorizontal || m_orientation == orVertical))
+		if (!m_scrollbar && isTV && thickness >= 4 && thickness <= 48 && span > thickness && (m_orientation == orHorizontal || m_orientation == orVertical))
 		{
 
-			bool roundCaps = (cornerRadius > 0);
+			bool roundCaps = true;
 			gRGB barCol = m_have_foreground_color ? m_foreground_color : gRGB(0x60, 0x7d, 0x8a);
 
 			if (m_pixmap && m_pixmap->surface && m_pixmap->surface->data)
@@ -237,8 +237,7 @@ int eSlider::event(int event, void *data, void *data2)
 				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), bgCmd);
 			}
 
-			int curExt = isHoriz ? m_currently_filled.extends.width() : m_currently_filled.extends.height();
-			int fillLen = (curExt > 0) ? curExt : directFill;
+			int fillLen = directFill;
 			if (fillLen > 0)
 			{
 				if (roundCaps && fillLen < thickness)
@@ -372,7 +371,7 @@ int eSlider::event(int event, void *data, void *data2)
 
 		const int cornerRadius = getCornerRadius();
 
-		if (cornerRadius || (std::min(size().width(), size().height()) > 0 && std::min(size().width(), size().height()) <= 48) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
+		if (cornerRadius || (!m_scrollbar && std::min(size().width(), size().height()) >= 4 && std::min(size().width(), size().height()) <= 48) || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
 		{
 			invalidate();
 			if (getParent())
@@ -388,6 +387,13 @@ int eSlider::event(int event, void *data, void *data2)
 
 		return 0;
 	}
+	case evtParentVisibilityChanged:
+		if (!isVisible())
+		{
+			gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this));
+			gGLCompositor::getInstance()->removeWidgetRect(reinterpret_cast<uintptr_t>(this) ^ 1ULL);
+		}
+		return eWidget::event(event, data, data2);
 	default:
 		return eWidget::event(event, data, data2);
 	}
