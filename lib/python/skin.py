@@ -1445,6 +1445,11 @@ class AttributeParser:
 	def pixmap(self, value):
 		option = value.find("#")
 		path = value[:option] if option != -1 else value
+		if path and not path.startswith("/") and not isfile(path):
+			resolved = resolveFilename(SCOPE_SKINS, path)
+			if isfile(resolved):
+				path = resolved
+				value = resolved + (value[option:] if option != -1 else "")
 		if path.lower().endswith(".svg"):
 			path = path.replace("/usr/share/enigma2/Default-WQHD/Default-WQHD/", "/usr/share/enigma2/Default-WQHD/")
 			if not isfile(path):

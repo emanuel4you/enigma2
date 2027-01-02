@@ -415,7 +415,7 @@ int eWidget::event(int event, void *data, void *data2)
 				painter.setBackgroundColor(m_background_color);
 			const int r = getCornerRadius();
 			const bool isTopScreen = (!m_parent);
-			const bool hasVisibleBg = false;
+			const bool hasVisibleBg = (m_have_background_color && r > 0);
 			eWidget *chkRoot = this;
 			while (chkRoot->m_parent) chkRoot = chkRoot->m_parent;
 			if (!(chkRoot->size().width() == 240 && chkRoot->size().height() == 80) && (r || m_gradient_set || hasVisibleBg))
@@ -433,7 +433,7 @@ int eWidget::event(int event, void *data, void *data2)
 				cmd.cornerEdges = m_cornerRadiusEdges;
 				cmd.borderWidth = drawborder ? static_cast<float>(m_border_width) : 0.0f;
 				cmd.borderColor = m_border_color;
-				cmd.zOrder = isTopScreen ? -100 : m_z_position;
+				cmd.zOrder = m_z_position;
 				cmd.alpha = 1.0f;
 				if (m_gradient_set && !m_gradient_colors.empty())
 				{
@@ -449,7 +449,7 @@ int eWidget::event(int event, void *data, void *data2)
 					cmd.color0 = m_have_background_color ? m_background_color : gRGB(0, 0, 0);
 					cmd.gradDir = 0;
 				}
-				gGLCompositor::getInstance()->upsertLayerWidgetRect(1, reinterpret_cast<uintptr_t>(this), cmd);
+				gGLCompositor::getInstance()->upsertLayerWidgetRect(0, reinterpret_cast<uintptr_t>(this), cmd);
 				drawborder = false;
 				return 0;
 			}
