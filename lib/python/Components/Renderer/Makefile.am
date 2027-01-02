@@ -1,2 +1,3 @@
 installdir = $(pkglibdir)/python/Components/Renderer
-install_PYTHON = *.py
+install_PYTHON = \
+	EventListDisplay.py *.py
